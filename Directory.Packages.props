@@ -41,7 +41,7 @@
     <PackageVersion Include="OpenCvSharp4" Version="4.13.0.20260526" />
     <PackageVersion Include="OpenCvSharp4.runtime.win" Version="4.13.0.20260302" />
     <PackageVersion Include="xunit" Version="2.9.2" />
-    <PackageVersion Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
     <!--
       MathNet.Numerics: FFT primitive (Fourier.ForwardReal) used by the RtspProbe's
       routing-tone verification in Wave 4 of the test infra. Pre-installed here so the
