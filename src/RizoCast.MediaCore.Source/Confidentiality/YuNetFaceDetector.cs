@@ -58,8 +58,11 @@ internal sealed class YuNetFaceDetector : IFaceDetector
             return Array.Empty<DetectedFace>();
         }
 
-        var list = new List<DetectedFace>(faces.Rows);
-        for (var i = 0; i < faces.Rows; i++)
+        // Cache Rows once — each access is a native P/Invoke (OCVS002); the row count is
+        // stable for the lifetime of this detection result.
+        var rowCount = faces.Rows;
+        var list = new List<DetectedFace>(rowCount);
+        for (var i = 0; i < rowCount; i++)
         {
             var score = faces.At<float>(i, 14);
             if (score < scoreThreshold)
