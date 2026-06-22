@@ -18,9 +18,8 @@ Components redistributed inside this repository
 
 - gstreamer-sharp, glib-sharp, gio-sharp  (libs/*.dll)
   License: GNU Lesser General Public License, version 2.1 (LGPL-2.1).
-  These assemblies are an IN-REPO FORK of the upstream gstreamer-sharp
-  bindings, modified per docs/adr/0022-gstreamer-sharp-in-repo-fork.md.
-  These are derived from upstream gstreamer-sharp:
+  These assemblies are an in-repo fork of upstream gstreamer-sharp, modified
+  per docs/adr/0022-gstreamer-sharp-in-repo-fork.md. Upstream:
       https://gitlab.freedesktop.org/gstreamer/gstreamer-sharp
   Because they are a MODIFIED LGPL library distributed in binary form, the
   corresponding modified source (the upstream tree plus RizoCast's patches)

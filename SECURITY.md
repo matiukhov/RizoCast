@@ -27,11 +27,9 @@ Security fixes are applied to the `main` branch.
 ## Reporting a vulnerability
 
 If you discover a security vulnerability, please report it **privately** rather
-than opening a public issue:
-
-1. Use GitHub's [private vulnerability reporting](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability)
-   ("Report a vulnerability" under the repository's **Security** tab), or
-2. Contact the maintainer directly.
+than opening a public issue, using GitHub's
+[private vulnerability reporting](https://docs.github.com/en/code-security/security-advisories/guidance-on-reporting-and-writing-information-about-vulnerabilities/privately-reporting-a-security-vulnerability):
+click **"Report a vulnerability"** under the repository's **Security** tab.
 
 Please include a description of the issue, steps to reproduce, and the potential
 impact. We will acknowledge your report and work with you on a fix and
