@@ -1,0 +1,62 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>RizoCast.Source.IntegrationTests</RootNamespace>
+    <AssemblyName>RizoCast.Source.IntegrationTests</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <!--
+      xUnit's source-generated test harness occasionally emits warnings under
+      .NET 10 / latest analyzer levels that we don't control. Tests are not on the
+      production binary path, so a relaxed warnings-as-errors policy here is the
+      lesser evil compared to fighting generated code. Production projects retain
+      the strict policy from Directory.Build.props.
+    -->
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <!--
+      MathNet.Numerics referenced here so the RtspProbe (Wave 4) can use Fourier.ForwardReal
+      for per-channel peak detection. Wave 3 doesn't use it directly but pre-referencing
+      avoids a csproj edit at the next wave boundary.
+    -->
+    <PackageReference Include="MathNet.Numerics" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      Contracts is the ONLY production project the tests should reference. The test
+      project must stay black-box relative to the media plane (RizoCast.MediaCore.Source)
+      and runtime (RizoCast.Source). Anything we need from Source's behaviour is observed
+      via HTTP / RTSP / disk artifacts — never by direct managed-type access.
+    -->
+    <ProjectReference Include="..\..\src\RizoCast.Contracts\RizoCast.Contracts.csproj" />
+  </ItemGroup>
+
+  <!--
+    gstreamer-sharp loose-DLL references — same shape as src/RizoCast.MediaCore.Source.
+    The test process loads its own gstreamer-sharp managed bindings + the operator's
+    (or portable bundle's) native GStreamer runtime. Init contract lives in
+    GstTestRuntime.cs (mirrors src/RizoCast.Source/Capture/GstRuntime.cs minus the
+    diagnostic GST_DEBUG capture, which tests don't need).
+  -->
+  <ItemGroup>
+    <Reference Include="gstreamer-sharp">
+      <HintPath>..\..\libs\gstreamer-sharp.dll</HintPath>
+    </Reference>
+    <Reference Include="glib-sharp">
+      <HintPath>..\..\libs\glib-sharp.dll</HintPath>
+    </Reference>
+    <Reference Include="gio-sharp">
+      <HintPath>..\..\libs\gio-sharp.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+</Project>

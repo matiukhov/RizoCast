@@ -1,0 +1,86 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>RizoCast.MediaCore.Source</RootNamespace>
+    <AssemblyName>RizoCast.MediaCore.Source</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!--
+    FrameworkReference brings Microsoft.Extensions.DependencyInjection,
+    Microsoft.Extensions.Hosting, and Microsoft.Extensions.Logging abstractions
+    without bloating the publish output (shared framework on the target machine,
+    no extra NuGet downloads). MediaCore needs IServiceCollection (for the DI
+    extension method), IHostedService/BackgroundService (W1b3/R1 for RtspServerHost),
+    and ILogger&lt;T&gt; everywhere.
+
+    Discipline: MediaCore must NOT register HTTP endpoints — HTTP endpoint mapping
+    lives in RizoCast.Source.Api. The FrameworkReference does technically expose
+    HttpContext / RouteGroupBuilder / etc. — that boundary is enforced by code
+    review and the namespace convention (no `using Microsoft.AspNetCore.Http`
+    inside RizoCast.MediaCore.Source.*).
+  -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RizoCast.Contracts\RizoCast.Contracts.csproj" />
+  </ItemGroup>
+
+  <!--
+    GStreamer C# bindings: in-repo fork of upstream gstreamer-sharp (gitlab.freedesktop.org)
+    instead of the GstSharpBundle NuGet (ADR-0012 superseded). DLLs live in <repo>/libs/
+    and are committed to git; rebuilt out-of-tree via meson when the binding API surface
+    changes. Three managed DLLs are needed:
+      - gstreamer-sharp.dll: Gst.* (Pipeline, Element, AppSink, Buffer, MapInfo, Caps, ...)
+      - glib-sharp.dll:      GLib.* (GObject base types, GValue, MainLoop)
+      - gio-sharp.dll:       GIO.*  (transitive dep of glib-sharp)
+    Reference Private defaults to true → MSBuild copies them to bin/ and they flow
+    transitively to dependent projects (RizoCast.Source, Source.Host).
+    .dll.config files are Mono-style dllmap (Linux/macOS soname mapping); irrelevant on
+    Windows .NET but copied for cross-platform symmetry.
+    Native GStreamer runtime stays operator-provisioned (or bundled via build/publish-
+    source.ps1); both the binding fork (ADR-0022) and the bundle target GStreamer 1.29.x.
+    RizoCast.MediaCore.Source intentionally does NOT reference RizoCast.Source — the
+    dependency direction is one-way (Source -> MediaCore.Source) so hardware-detection
+    code (W3 of Phase 1a) can keep working without MediaCore being loaded.
+  -->
+  <ItemGroup>
+    <Reference Include="gstreamer-sharp">
+      <HintPath>..\..\libs\gstreamer-sharp.dll</HintPath>
+    </Reference>
+    <Reference Include="glib-sharp">
+      <HintPath>..\..\libs\glib-sharp.dll</HintPath>
+    </Reference>
+    <Reference Include="gio-sharp">
+      <HintPath>..\..\libs\gio-sharp.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="OpenCvSharp4" />
+    <PackageReference Include="OpenCvSharp4.runtime.win" />
+    <!--
+      NWaves (ADR-0036): pure-managed DSP for the Phase 5 voice-anonymization bridge
+      (McAdamsVoiceAnonymizer — LPC analysis, polynomial roots, windowing, filtering). Managed-only,
+      so it flows into the publish output as a plain transitive DLL with no native-runtime whitelist edit.
+    -->
+    <PackageReference Include="NWaves" />
+  </ItemGroup>
+
+  <!--
+    Phase 4 (ADR-0035) face-blur model assets. Neither model ships inside the OpenCvSharp NuGet,
+    so the bundle must carry them; FaceDetectorFactory loads them from
+    {AppContext.BaseDirectory}/models at producer open. CopyToOutputDirectory places them in this
+    project's bin AND propagates transitively to the Source.Host output (so AppContext.BaseDirectory
+    resolves them at runtime); the portable bundle picks them up via build/publish-source.ps1 (W4.4
+    D2). Licenses: YuNet onnx = OpenCV Zoo (MIT), Haar xml = OpenCV data (BSD/Apache) — LICENSES
+    entries land in W4.4 D3.
+  -->
+  <ItemGroup>
+    <Content Include="models\face_detection_yunet_2023mar.onnx;models\haarcascade_frontalface_default.xml">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+</Project>

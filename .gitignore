@@ -1,0 +1,108 @@
+# Build outputs
+[Bb]in/
+[Oo]bj/
+[Oo]ut/
+publish/
+*.user
+*.suo
+.vs/
+
+# .NET tooling
+*.binlog
+*.svclog
+project.lock.json
+artifacts/
+
+# Node / Vite
+node_modules/
+dist/
+.cache/
+.parcel-cache/
+.vite/
+*.log
+
+# IDE
+.idea/
+*.swp
+.vscode/*
+!.vscode/launch.json
+!.vscode/tasks.json
+!.vscode/settings.json
+!.vscode/extensions.json
+
+evidence/
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Local data emitted by Source.Host / Receiver.Host
+data/source.config.json
+data/source.config.json.bak
+data/source.config.json.tmp
+data/hardware-map.json
+data/hardware-map.json.bak
+data/hardware-map.json.tmp
+data/logs/
+data/receiver.config.json
+data/receiver.config.json.bak
+data/receiver.config.json.tmp
+# dotnet run resolves --data-dir relative to project dir, so both hosts'
+# launchSettings drop data/ next to their csproj. Phase 2 W2.1 added Receiver.Host;
+# pattern below matches the dev workflow without polluting the repo with operator state.
+src/Source.Host/data/
+src/Receiver.Host/data/
+
+# SourceAdminClient build output (Vite → src/Source.Host/wwwroot/admin).
+# Hashed filenames change every build; the bundle is reproducible via
+# `npm run build` in clients/SourceAdminClient/. Publish scripts (Phase 3)
+# will chain npm before dotnet publish so the static assets land in
+# publish/Source.Host/wwwroot/admin.
+src/Source.Host/wwwroot/admin/
+
+# WebClient build output (Vite → src/Receiver.Host/wwwroot). Hashed filenames
+# change every build; the bundle is reproducible via `npm run build` in
+# clients/WebClient/ and publish-receiver.ps1 chains npm before dotnet publish.
+src/Receiver.Host/wwwroot/assets/
+src/Receiver.Host/wwwroot/index.html
+src/Receiver.Host/wwwroot/favicon.ico
+
+# gstreamer-sharp binaries (acquisition strategy TBD before Wave 3 — see build/lib/gstreamer-sharp/README.md)
+# NB: top-level libs/*.dll (gstreamer-sharp in-repo fork per ADR-0022) ARE tracked.
+build/lib/gstreamer-sharp/*.dll
+build/lib/gstreamer-sharp/*.pdb
+
+# Tool / agent scratch directories
+.playwright-mcp/
+.codex-analysis/
+.codegraph/
+.dotnet-cli-home/
+.debug-audio/
+.superpowers/
+tmp/
+
+# AI-agent tooling / instructions — kept local, not published.
+.claude/
+CLAUDE.md
+.mcp.json
+.idea/
+.vs/
+
+# Top-level stray screenshots / scratch files (debug captures, malformed paths
+# produced by tooling — anything genuinely needed should live under evidence/).
+/*.png
+/*.rs
+/Temp*
+/Projects*
+
+# Backup / temp files
+*.tmp
+*.bak
+
+# Build / test runtime artifacts that occasionally land in repo root
+/test-capture-catalog.json
+/mse-*.json
+/receiver-build.log
+
+# Crash/memory dumps (never commit — can be multi-GB)
+*.dmp

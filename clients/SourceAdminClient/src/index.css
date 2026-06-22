@@ -1,0 +1,1548 @@
+@import '../../shared/tokens.css';
+
+/* RizoCast SourceAdminClient — Dark Instrument design system.
+ * Aesthetic: professional broadcast-studio hardware instrument.
+ * Plain CSS, no framework (docs/ux/source-admin.md §Style).
+ *
+ * Design tokens (dark + light palettes, fonts, color-scheme) live in the shared
+ * single source clients/shared/tokens.css — imported above and selected by the
+ * data-theme attribute on <html>. Only the document-level typography
+ * application stays here; everything else references the var(--*) tokens. */
+
+:root {
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+}
+
+button, input, select { font: inherit; color: inherit; }
+
+.app {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ─── Header ──────────────────────────────────────────────────────────── */
+
+/* 3-column grid: brand left, nav centered, spacer right.
+ * 52 px height — compact but not cramped on a fixed-height instrument panel. */
+.app-header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 0 28px;
+  height: 52px;
+  background: var(--bg-raised);
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.app-header__brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-self: start;
+}
+
+/* Left accent border gives the brand a distinctive instrument-panel notch. */
+.app-header__title {
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text);
+  padding-left: 12px;
+  border-left: 2px solid var(--accent);
+}
+
+.app-header__nav { display: flex; gap: 0; justify-self: center; }
+
+/* Tab nav: accent underline on active, no background fill — cleaner than pill. */
+.nav-link {
+  padding: 0 16px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  font-family: var(--font-head);
+  font-weight: 500;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;   /* absorb the header's bottom border into the underline */
+  transition: color 150ms, border-color 150ms;
+}
+.nav-link:hover { color: var(--text-2); }
+.nav-link--active { color: var(--accent); border-bottom-color: var(--accent); }
+
+/* Right-hand header slot (3rd grid column). Holds the theme toggle, right-aligned. */
+.app-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: end;
+}
+
+/* Square icon button — sun (dark) / moon (light). Mirrors .btn-icon restraint:
+ * muted by default, brightens border + glyph on hover. */
+.theme-toggle {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-hi);
+  border-radius: 5px;
+  background: var(--bg-surface);
+  color: var(--text-3);
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+.theme-toggle:hover {
+  border-color: var(--border-hover);
+  color: var(--text);
+}
+
+/* ─── Status badges ──────────────────────────────────────────────────── */
+
+/* Monospaced readout style + hardware-LED dot prefix for each state.
+ * Running and transient states animate the dot to signal live activity. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 9px 3px 7px;
+  border-radius: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}
+.badge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.badge--idle         { background: var(--idle-bg);        color: var(--text-3); }
+.badge--idle::before { background: var(--idle); }
+
+.badge--transient         { background: var(--transient-bg);    color: var(--transient); }
+.badge--transient::before { background: var(--transient); animation: led-blink 1.1s ease-in-out infinite; }
+
+.badge--running         { background: var(--running-bg);     color: var(--running); }
+.badge--running::before { background: var(--running); animation: led-pulse 2.6s ease-in-out infinite; }
+
+.badge--failed         { background: var(--failed-bg);      color: var(--failed); }
+.badge--failed::before { background: var(--failed); }
+
+.badge--reconnecting         { background: var(--reconnecting-bg); color: var(--reconnecting); }
+.badge--reconnecting::before { background: var(--reconnecting); animation: led-blink 0.7s ease-in-out infinite; }
+
+@keyframes led-pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+  50%       { opacity: 0.6; }
+}
+@keyframes led-blink {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.2; }
+}
+
+/* ─── Main area ──────────────────────────────────────────────────────── */
+
+.app-main {
+  flex: 1;
+  padding: 28px 28px 0;
+  max-width: 1000px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.page__hint  { color: var(--text-2); }
+.page__error { color: var(--failed); }
+
+/* ─── Forms ──────────────────────────────────────────────────────────── */
+
+/* Two-column capture grid (video left, audio right).
+ * 720 px breakpoint keeps device dropdowns usable on narrow windows. */
+.capture-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+.capture-grid > .form-section { margin-bottom: 16px; }
+@media (max-width: 720px) {
+  .capture-grid { grid-template-columns: 1fr; }
+}
+
+.form-section {
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  border-radius: 10px;
+  padding: 20px 20px 16px;
+  margin: 0 0 16px;
+}
+
+/* Dims the whole section when its content is superseded (e.g. test mode replaces physical capture). */
+.form-section--muted {
+  opacity: 0.4;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Dashed border signals "sub-group within section" without competing with parent. */
+.form-subsection {
+  border: 1px dashed var(--border-hi);
+  background: transparent;
+  border-radius: 8px;
+  padding: 14px 16px 12px;
+  margin: 0 0 16px;
+}
+
+/* Avoid double-spacing when a subsection ends its parent (Privacy → RTSP). */
+.form-section > .form-subsection:last-child { margin-bottom: 0; }
+
+/* Condensed uppercase label — heavy letter-spacing reads even at 10 px. */
+.form-section > legend,
+.form-subsection > legend {
+  padding: 0 8px;
+  font-family: var(--font-head);
+  font-weight: 600;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+/* Field: 2-column label + control grid. 130 px label aligns cleanly to ~8 chars. */
+.field {
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0;
+}
+.field > span { color: var(--text-2); font-size: 13px; }
+/* Stacked variant — label ABOVE the input (full-width). Used in narrow grid cells (e.g. the
+   Canvas settings 3-column row) where the default 130px-label + input split squeezes the input. */
+.field--stack { grid-template-columns: 1fr; align-items: stretch; gap: 4px; }
+.field--stack > .field__label { font-size: 13px; color: var(--text-2); }
+.field--stack > input, .field--stack > select { width: 100%; }
+/* In a single-column stacked field the error must span the (one) column — otherwise the global
+   `.field__error { grid-column: 2/-1 }` forces an implicit 2nd column and the error sits to the right. */
+.field--stack > .field__error { grid-column: 1 / -1; }
+/* Checkbox field — checkbox + label on ONE line (not squeezed into the 130px label column). */
+.field--check { display: block; }
+.field--check > .field__label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+/* Reset the checkbox out of the global `.field input { width:100% }` rule that stretched it. */
+.field--check > .field__label > input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+}
+/* Read-only numeric field (e.g. canvas Width/Height — set via presets only). */
+.field__input.field__readonly { background: var(--bg-surface); color: var(--text-2); cursor: default; }
+
+.field input,
+.field select {
+  padding: 7px 11px;
+  background: var(--bg-surface);
+  color: var(--text);
+  border: 1px solid var(--border-hi);
+  border-radius: 6px;
+  width: 100%;
+  transition: border-color 130ms, box-shadow 130ms;
+  appearance: auto;
+}
+.field input:hover:not(:focus),
+.field select:hover:not(:focus) {
+  border-color: var(--border-hover);
+}
+/* Accent focus ring signals the brand accent on every interactive element. */
+.field input:focus,
+.field select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+/* Source-type radio group (operator request 2026-06-09) — segmented radio buttons instead of a
+   dropdown. Each option is a bordered pill; the checked pill takes the brand accent. */
+.radio-group { display: flex; flex-wrap: wrap; gap: 8px; }
+.radio-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border: 1px solid var(--border-hi);
+  border-radius: 6px;
+  background: var(--bg-surface);
+  color: var(--text);
+  cursor: pointer;
+  font-size: 13px;
+  transition: border-color 130ms, background 130ms, box-shadow 130ms;
+}
+.radio-option:hover { border-color: var(--border-hover); }
+/* Override the generic `.field input` full-width/padding rule for the radio dots. */
+.radio-option input[type="radio"] {
+  width: auto;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--accent);
+}
+/* Highlight the selected pill (modern browsers — :has). */
+.radio-option:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-glow);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.field__hint {
+  grid-column: 2 / -1;
+  color: var(--text-3);
+  font-size: 12px;
+  margin-top: 2px;
+}
+
+/* Non-aligning FPS / sample-rate warning — warning-coloured left stripe, not full background.
+ * Operator can save anyway (ADR-0029 / ADR-0010); badge warns without blocking. */
+.field__warning {
+  grid-column: 2 / -1;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 7px 11px;
+  background: var(--warning-bg);
+  border: 1px solid var(--warning-border);
+  border-left: 3px solid var(--warning-border);
+  border-radius: 4px;
+  color: var(--warning);
+  font-size: 12px;
+  line-height: 1.45;
+}
+.field__warning svg { flex-shrink: 0; margin-top: 1px; }
+
+/* Info tooltip glyph next to a toggle label. */
+.info-icon {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-3);
+  cursor: help;
+  flex-shrink: 0;
+  transition: color 100ms;
+}
+.info-icon:hover { color: var(--text-2); }
+
+/* Two fields side-by-side (encoder + bitrate pairs). */
+.field-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 720px) {
+  .field-pair { grid-template-columns: 1fr; }
+}
+/* Inline button/control row (presets, action buttons). --center horizontally centres it. */
+.field__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.field__row--center { justify-content: center; }
+
+/* Breathing room between editor sections (Name & mount · Video · Audio · Processing) — the base
+   class carried no spacing, so blocks ran together (operator request 2026-06-18). */
+.editor-section + .editor-section { margin-top: 28px; }
+
+/* Lighter section title — the default <h3> bold read too heavy (operator request 2026-06-18). */
+.editor-section__title { font-weight: 500; }
+
+/* Section header laid out as [title · centred badge · action icon]: 1fr | auto | 1fr keeps the
+   badge in the visual centre regardless of title/icon width. */
+.editor-section__title--row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
+.editor-section__title--row > :last-child { justify-self: end; }
+/* Keep the title left-aligned even when it's the ONLY child (no badge/actions) — must come AFTER
+   the :last-child rule so it wins for a single element that is both first and last. */
+.editor-section__title--row > :first-child { justify-self: start; }
+.editor-section__title--row .btn-icon { height: 30px; }
+/* Group of action icons (add + gear) on the right of a section header. */
+.editor-section__actions { display: flex; align-items: center; gap: 6px; }
+
+/* Group of section badges, centred in the header's middle grid column. */
+.section-badges { justify-self: center; display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 6px; }
+
+/* Section badge — a pill-shaped tag (accent-tinted), deliberately NOT a bordered rectangle so it
+   never reads as an input field. */
+.section-badge {
+  justify-self: center;
+  font-family: var(--font-head);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: var(--accent-glow);
+  border: 1px solid transparent;
+  color: var(--accent);
+  white-space: nowrap;
+}
+
+/* Three fields (RTSP bind address + port + mount point). */
+.field-triple {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 900px) {
+  .field-triple { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 540px) {
+  .field-triple { grid-template-columns: 1fr; }
+}
+
+/* Checkbox + compact number field on one line (e.g. Audio burst + Interval). */
+.field-inline-check {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+.field--inline {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.field--inline span { white-space: nowrap; color: var(--text-muted); font-size: 0.8125rem; }
+.field--inline input[type="number"] { width: 80px; }
+
+/* RTSP URL preview: monospace readonly input + adjacent square copy button. */
+.field__inline { display: flex; gap: 6px; align-items: stretch; }
+.field__inline input.field__readonly {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-2);
+  background: var(--bg-surface);
+  cursor: text;
+  letter-spacing: 0.01em;
+}
+
+.btn-icon {
+  flex: 0 0 auto;
+  width: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  background: var(--bg-raised);
+  color: var(--text-2);
+  border: 1px solid var(--border-hi);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: color 120ms, border-color 120ms, background 120ms;
+}
+.btn-icon:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-glow); }
+.btn-icon:active { transform: translateY(1px); }
+/* Destructive icon button (delete) — neutral at rest, turns danger-red on hover/focus. */
+.btn-icon--danger:hover,
+.btn-icon--danger:focus-visible { color: var(--failed); border-color: var(--failed); background: transparent; }
+/* Coloured header action icons: Add = green (create), settings/gear = accent. */
+.btn-icon--add { color: var(--running); border-color: var(--running); }
+.btn-icon--add:hover:not(:disabled),
+.btn-icon--add:focus-visible { color: var(--running); border-color: var(--running); background: var(--bg-surface); }
+.btn-icon--add:disabled { color: var(--text-3); border-color: var(--border-hi); opacity: 0.55; }
+.btn-icon--settings { color: var(--accent); border-color: var(--accent); }
+.btn-icon--settings:hover,
+.btn-icon--settings:focus-visible { color: var(--accent); border-color: var(--accent); background: var(--accent-glow); }
+
+/* Radio groups stay inline (codec preset, credentials mode);
+ * checkboxes stack vertically to maintain 8 px rhythm with adjacent subsections. */
+.radio, .checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-right: 16px;
+  color: var(--text);
+  font-size: 13px;
+}
+.checkbox { margin-top: 8px; margin-bottom: 8px; }
+
+.form-actions { display: flex; justify-content: flex-end; gap: 10px; padding-top: 8px; }
+
+/* ~76 px bottom padding reserves room for the sliding save bar so the last fieldset
+ * is never obscured at the bottom of a scrolled-to-end page with the bar visible. */
+.settings-form { padding-bottom: 80px; }
+
+/* ─── Save bar ─────────────────────────────────────────────────────────── */
+
+/* Fixed at the viewport bottom; slides in over 220 ms on first dirty keystroke.
+ * Accent box-shadow hint ties Save to the brand palette without full color. */
+.save-bar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--bg-raised);
+  border-top: 1px solid var(--border-hi);
+  box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.5), 0 -1px 0 var(--accent-glow-strong);
+  transform: translateY(100%);
+  transition: transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  z-index: 10;
+}
+.save-bar--visible { transform: translateY(0); }
+
+/* Inner container mirrors .app-main max-width so Save aligns with the form right edge. */
+.save-bar__inner {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 12px 28px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.save-bar__status {
+  margin-right: auto;
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+/* ─── Buttons ─────────────────────────────────────────────────────────── */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 16px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border-hi);
+  color: var(--text-2);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+  font-family: var(--font-ui);
+  transition: color 120ms, border-color 120ms, background 120ms;
+}
+.btn:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--bg-surface);
+  border-color: var(--border-hover);
+}
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+/* Primary: accent fill — the single call-to-action on each surface. */
+.btn--primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 500;
+}
+.btn--primary:hover:not(:disabled) {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+  color: var(--accent-text);
+}
+
+/* Danger: warm red for destructive actions (Cancel reverts unsaved changes). */
+.btn--danger {
+  background: var(--failed);
+  border-color: var(--failed);
+  color: #08090b;
+  font-weight: 500;
+}
+/* Hover brightens the danger fill via filter (no separate --failed-hover token);
+ * keeps a clear affordance while staying within the shared palette. */
+.btn--danger:hover:not(:disabled) {
+  filter: brightness(1.12);
+}
+
+/* ─── Hardware tab ─────────────────────────────────────────────────────── */
+
+.hardware-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.hardware-toolbar__meta {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+.hardware-toolbar__actions { display: flex; gap: 8px; }
+
+.hardware-banner {
+  padding: 14px 18px;
+  background: rgba(129, 140, 248, 0.05);
+  border: 1px solid rgba(129, 140, 248, 0.15);
+  border-radius: 8px;
+  margin-bottom: 20px;
+  color: var(--text-2);
+  font-size: 13px;
+}
+
+.detection-progress {
+  border: 1px solid var(--border);
+  background: var(--bg-raised);
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin-bottom: 20px;
+}
+.detection-progress__step {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-2);
+  margin-bottom: 10px;
+  letter-spacing: 0.03em;
+}
+/* Native progress with accent fill, 3 px height — clean instrument-panel gauge. */
+.detection-progress progress {
+  width: 100%;
+  height: 3px;
+  border: none;
+  border-radius: 2px;
+  background: var(--bg-surface);
+  appearance: none;
+}
+.detection-progress progress::-webkit-progress-bar { background: var(--bg-surface); border-radius: 2px; }
+.detection-progress progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 2px;
+  transition: width 280ms ease;
+}
+.detection-progress progress::-moz-progress-bar { background: var(--accent); border-radius: 2px; }
+
+.device-section { margin-bottom: 28px; }
+.device-section h2 {
+  font-family: var(--font-head);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin: 0 0 10px;
+}
+
+.device-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+
+.device-item {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-raised);
+  transition: border-color 150ms;
+}
+.device-item:hover { border-color: var(--border-hi); }
+/* Catalog video row header: device name on the left, Preview icon button on the right (ADR-0069). */
+.device-item__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.device-item__name { font-weight: 500; font-size: 13px; color: var(--text); }
+.device-item__id {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  margin-top: 2px;
+  letter-spacing: 0.01em;
+}
+.device-item details { margin-top: 10px; }
+.device-item details > summary {
+  cursor: pointer;
+  color: var(--text-3);
+  font-family: var(--font-head);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  user-select: none;
+  transition: color 120ms;
+}
+.device-item details > summary:hover { color: var(--text-2); }
+.device-item details ul {
+  list-style: none;
+  padding: 8px 0 0;
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-2);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.codec-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 6px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-2);
+}
+.codec-item--unavailable .codec-item__label { color: var(--text-3); text-decoration: line-through; }
+.codec-item__reason { font-size: 10px; color: var(--failed); letter-spacing: 0.02em; }
+/* Right-side action group: probe reason (if any) + the Use button / In-use badge. */
+.codec-item__action { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; }
+/* Small inline "Use" button — switches the codec's node-global driver. */
+.codec-item__use { padding: 2px 12px; font-size: 11px; }
+
+/* Current-driver value in a codec card subtitle. Brighter than the dim subtitle; warn-coloured
+ * when no driver is selected (the codec is not runnable for any device that uses it). */
+.hw-driver { color: var(--text); }
+.hw-driver--none { color: var(--failed); }
+
+/* ─── Toaster ──────────────────────────────────────────────────────────── */
+
+.toaster {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 50;
+  pointer-events: none;
+}
+.toast {
+  pointer-events: auto;
+  text-align: left;
+  background: var(--bg-overlay);
+  color: var(--text);
+  border: 1px solid var(--border-hi);
+  border-radius: 8px;
+  padding: 10px 14px;
+  min-width: 240px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+  transition: transform 150ms, opacity 150ms;
+}
+.toast:hover { transform: translateX(-3px); }
+/* Left accent stripe is more refined than a full coloured border. */
+.toast--success { border-left: 3px solid var(--running); }
+.toast--error   { border-left: 3px solid var(--failed); }
+.toast--info    { border-left: 3px solid var(--accent); }
+.toast__hint { margin-top: 4px; color: var(--text-3); font-size: 12px; }
+
+/* ─── Banner + spinner ───────────────────────────────────────────────── */
+
+/* Kept byte-for-byte identical to WebClient's .banner/.spinner so the host
+ * disconnect strip (CaptureStatusBar error branch) reads exactly like the
+ * Receiver's app-wide DisconnectedBanner — one common look across both UIs. */
+.banner {
+  background: var(--failed-bg);
+  border: 1px solid var(--failed);
+  color: var(--failed);
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin: 0 0 16px;
+  font-size: 13px;
+}
+.banner code { color: inherit; }
+.banner--error {
+  background: var(--failed-bg);
+  border-color: var(--failed);
+  color: var(--failed);
+}
+/* Flex variant for banners with an inline spinner — keeps the ring centred. */
+.banner--with-spinner { display: flex; align-items: center; gap: 10px; }
+
+/* App-wide disconnect strip under the header: full-bleed, square corners, same
+ * 28 px side gutters as .app-header so it reads as a status strip, not a card. */
+.app-disconnected {
+  margin: 0;
+  border-radius: 0;
+  border-left: none;
+  border-right: none;
+  padding: 10px 28px;
+}
+
+/* Indeterminate ring; pure CSS, prefers-reduced-motion stops the spin per WCAG 2.3.3. */
+.spinner {
+  display: inline-block;
+  width: 18px; height: 18px;
+  border: 2px solid var(--border-hi);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spinner-rotate 0.8s linear infinite;
+  flex: 0 0 auto;
+}
+.spinner--sm { width: 14px; height: 14px; }
+@keyframes spinner-rotate { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
+}
+
+/* ─── Capture status bar ─────────────────────────────────────────────── */
+
+/* Host-wide pipeline strip; persists across tabs.
+ * Monospaced font makes it read like a hardware status readout. */
+.capture-status-bar {
+  background: var(--bg-raised);
+  border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+.capture-status-bar__inner {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 6px 28px;
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+/* Coloured border ties the bar state to the same semantic palette as the badge. */
+.capture-status-bar--open   { border-bottom-color: rgba(52, 211, 153, 0.35); }
+.capture-status-bar--grace  { border-bottom-color: rgba(129, 140, 248, 0.35); }
+.capture-status-bar--closed { color: var(--text-3); }
+.capture-status-bar__pipeline         { color: var(--text-3); }
+.capture-status-bar__pipeline strong  { color: var(--text-2); margin-left: 4px; }
+.capture-status-bar__consumers        { color: var(--text-3); }
+.capture-status-bar__viewers          { color: var(--text-3); }
+.capture-status-bar__grace            { color: var(--transient); }
+
+/* ─── Preview page local status row ─────────────────────────────────── */
+
+.preview-status-row {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+}
+.preview-status-row--open        { border-color: rgba(52, 211, 153, 0.25); }
+.preview-status-row--grace       { border-color: rgba(129, 140, 248, 0.25); }
+.preview-status-row--closed      { border-color: var(--border); color: var(--text-3); }
+.preview-status-row--error       { border-color: rgba(248, 113, 113, 0.4); color: var(--failed); }
+.preview-status-row--placeholder { color: var(--text-3); }
+.preview-status-row--loading     { color: var(--text-3); }
+.preview-status-row__pipeline strong { color: var(--text-2); margin-left: 4px; }
+.preview-status-row__consumers       { color: var(--text-3); }
+.preview-status-row__grace           { color: var(--transient); }
+
+/* ─── Preview tab ──────────────────────────────────────────────────────── */
+
+.preview-page { max-width: 1280px; margin: 0 auto; }
+.preview-page__title {
+  margin: 0 0 16px;
+  font-family: var(--font-head);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+
+/* Vertical stack: preview image on top, audio levels directly below (operator request
+   2026-06-09). Single column at every width — the earlier ≥960px side-by-side rule was
+   removed so the meter always sits under the image. */
+.preview-page__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 16px;
+  margin-top: 16px;
+}
+
+/* ─── Preview image pane ───────────────────────────────────────────────── */
+
+.preview-image {
+  position: relative;
+  width: 100%;
+  background: #000;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+  /* 16:9 reservation before the first MJPEG frame arrives. */
+  aspect-ratio: 16 / 9;
+}
+.preview-image__slot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+/* While the stream is disconnected hide the stale last frame (chrome retains it). */
+.preview-image__slot--stalled { opacity: 0; }
+.preview-image--offline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+}
+.preview-image__error {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  padding: 7px 12px;
+  background: var(--failed-bg);
+  color: var(--failed);
+  border: 1px solid rgba(248, 113, 113, 0.28);
+  border-radius: 6px;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.preview-image__retry {
+  border: 1px solid rgba(248, 113, 113, 0.5);
+  background: transparent;
+  color: var(--failed);
+  border-radius: 4px;
+  padding: 2px 8px;
+  font-size: 11px;
+  cursor: pointer;
+  transition: background 120ms;
+}
+.preview-image__retry:hover { background: var(--failed-bg); }
+
+/* ─── Levels meter ─────────────────────────────────────────────────────── */
+
+/* Broadcast VU meter aesthetic: narrow track, green→accent→red gradient,
+ * white peak-hold tick, monospaced readout. */
+.levels-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px 16px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.levels-meter--idle {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  padding: 22px 16px;
+  text-align: center;
+}
+
+.levels-meter__row {
+  display: grid;
+  /* Readout column wide enough for "-38.9 / -30.7 dB" on one line (~16 mono chars @10px). */
+  grid-template-columns: 22px 1fr 100px;
+  align-items: center;
+  gap: 10px;
+  --rms:  0;
+  --peak: 0;
+}
+
+.levels-meter__label {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 500;
+  text-align: right;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.levels-meter__track {
+  position: relative;
+  height: 7px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+/* Broadcast VU gradient: teal → accent at -6 dBFS zone → red at clip. */
+.levels-meter__fill {
+  height: 100%;
+  width: calc(var(--rms) * 100%);
+  background: linear-gradient(
+    90deg,
+    var(--levels-start) 0%,
+    #34d399 40%,
+    var(--accent) 70%,
+    #f87171 90%,
+    var(--levels-end) 100%
+  );
+  border-radius: 3px;
+  transition: width 70ms linear;
+}
+
+/* White peak-hold tick — sharp, visible against any color in the gradient. */
+.levels-meter__peak {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  left: calc(var(--peak) * 100%);
+  background: var(--levels-peak);
+  border-radius: 1px;
+  transition: left 180ms ease-out;
+}
+
+.levels-meter__readout {
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  text-align: right;
+  /* Keep "RMS / Peak dB" on a single line — the grid column is sized to fit it. */
+  white-space: nowrap;
+}
+
+/* ─── Phase 10 · Field error / soft validation ───────────────────────── */
+
+.field__error {
+  grid-column: 2 / -1;
+  color: var(--failed);
+  font-size: 12px;
+  margin-top: 2px;
+}
+.field input[aria-invalid='true'],
+.field select[aria-invalid='true'] { border-color: var(--failed); }
+
+/* ─── Phase 10 · Pool / device list (Sources + Devices tabs) ──────────── */
+
+/* Toolbar: section title + a single primary "add" action, right-aligned. */
+.pool-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 4px 0 14px;
+}
+.pool-toolbar__title {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+.pool-empty {
+  padding: 22px 18px;
+  border: 1px dashed var(--border-hi);
+  border-radius: 10px;
+  text-align: center;
+}
+.pool-empty code { font-family: var(--font-mono); font-size: 12px; color: var(--text-2); }
+
+.pool-list { list-style: none; padding: 0; margin: 0 0 16px; display: flex; flex-direction: column; gap: 8px; }
+
+/* Row: main info (left, grows) · runnable pill · actions. */
+.pool-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-raised);
+  transition: border-color 150ms;
+}
+.pool-row:hover { border-color: var(--border-hi); }
+.pool-row__main { flex: 1; min-width: 0; }
+.pool-row__heading { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pool-row__name { font-weight: 500; font-size: 14px; color: var(--text); }
+.pool-row__id {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-3);
+  padding: 1px 6px;
+  border: 1px solid var(--border-hi);
+  border-radius: 4px;
+}
+.pool-row__addr {
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-2);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Device-usage label in a source row heading ("in 2 devices" / "unused"). Muted, plain text. */
+.pool-row__usage { font-size: 11px; color: var(--text-3); }
+.pool-row__missing {
+  margin-top: 4px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--failed);
+  letter-spacing: 0.01em;
+}
+/* Video profile line (resolution/fps/format) — sits under the addressing summary; same mono
+ * treatment but a touch dimmer so addressing stays the primary line. */
+.pool-row__profile {
+  margin-top: 3px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-3);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Device card — top-align actions with the card head so they sit beside the name, not floating
+ * against the vertical centre of a multi-line card. */
+.device-card { align-items: flex-start; }
+
+/* Header: name + mount URL inline (left), runtime status pushed right. */
+.device-card__head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.device-card__head .device-row__mount { min-width: 0; }
+.device-card__head .btn-icon { width: 26px; height: 26px; flex-shrink: 0; }
+/* Status cluster — live/idle runtime at the right edge of the head. */
+.device-card__status { margin-left: auto; display: inline-flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+
+/* Spec rows — labelled Video / Audio output config. */
+.device-card__specs { margin: 9px 0 0; display: flex; flex-direction: column; gap: 3px; }
+.device-spec { display: flex; align-items: baseline; gap: 10px; }
+.device-spec__label {
+  flex-shrink: 0;
+  width: 48px;
+  font-family: var(--font-head);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+.device-spec__value { margin: 0; font-size: 12.5px; color: var(--text-2); letter-spacing: 0.01em; }
+.device-spec__muted { color: var(--text-3); }
+
+/* Device card rows: name+mount+copy line, then badge rows. */
+.device-row__head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+/* Device name — the card's headline: larger, bold, accent-coloured for emphasis. */
+.device-row__name {
+  font-family: var(--font-head);
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: var(--accent);
+}
+.device-row__mount {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--text-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.device-row__head .btn-icon { width: 28px; height: 28px; }
+.device-row__badges { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 7px; }
+
+/* Per-device RTSP runtime badge — pushed to the right corner of device-row__head. */
+.device-runtime { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; white-space: nowrap; }
+/* Inside the device-card status cluster the runtime badge sits next to the runnable pill, so the
+ * auto-margin (which elsewhere right-pushes it within a head row) must not expand the gap. */
+.device-card__status .device-runtime { margin-left: 0; }
+.device-runtime__dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+/* Live = green (reuses --running, same token as pool-runnable--ok and toast--success). */
+.device-runtime--live .device-runtime__dot { background: var(--running); box-shadow: 0 0 5px var(--running); }
+/* Idle = neutral dot using --idle (same token as pool-runnable__dot default). */
+.device-runtime--idle .device-runtime__dot { background: var(--idle); }
+.device-runtime--idle { opacity: .7; }
+.device-runtime__viewers { color: var(--text-3); }
+
+.pool-row__actions { display: flex; gap: 8px; flex-shrink: 0; }
+.pool-row__actions .btn { padding: 5px 12px; font-size: 12px; }
+/* Square-up the row-action icon buttons (.btn-icon is fixed 34px wide; give it matching height). */
+.pool-row__actions .btn-icon { height: 32px; }
+
+/* Kind / layout chips — small uppercase tags. */
+.pool-chip {
+  font-family: var(--font-head);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hi);
+  color: var(--text-3);
+}
+.pool-chip--video  { color: var(--accent); border-color: var(--accent-glow-strong); background: var(--accent-glow); }
+.pool-chip--audio  { color: var(--transient); border-color: rgba(129,140,248,0.3); background: var(--transient-bg); }
+.pool-chip--layout { color: var(--text-2); }
+/* Success/active chip — e.g. the "In use" driver badge in the Hardware codec map. */
+.pool-chip--ok { color: var(--running); border-color: var(--running); background: transparent; }
+
+.pool-preview-note { margin: 0 0 16px; }
+
+/* ─── Phase 10 · Editor modal (source + device) ──────────────────────── */
+
+.editor-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 48px 20px;
+  overflow-y: auto;
+  background: rgba(2, 3, 5, 0.66);
+  backdrop-filter: blur(3px);
+  animation: editor-fade 140ms ease;
+}
+@keyframes editor-fade { from { opacity: 0; } to { opacity: 1; } }
+
+.editor-panel {
+  width: 100%;
+  max-width: 640px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border-hi);
+  border-radius: 14px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  animation: editor-rise 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.editor-panel--wide { max-width: 760px; }
+@keyframes editor-rise { from { transform: translateY(12px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+.editor-panel__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 22px;
+  border-bottom: 1px solid var(--border);
+}
+.editor-panel__title {
+  margin: 0;
+  font-family: var(--font-head);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+/* Bare "×" glyph — no button chrome (the default UA border/background read as a square box).
+ * Transparent, dimmed at rest, brightens on hover/focus. */
+.editor-panel__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 6px;
+  transition: color 120ms, background 120ms;
+}
+.editor-panel__close:hover,
+.editor-panel__close:focus-visible { color: var(--text); background: var(--bg-raised); }
+.editor-panel__body { padding: 20px 22px; }
+.editor-panel__body .form-subsection:last-child { margin-bottom: 0; }
+.editor-panel__foot {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 22px;
+  border-top: 1px solid var(--border);
+}
+/* Save-guard reason — sits left of the footer buttons (margin-right:auto pushes the buttons right). */
+.editor-panel__error {
+  margin-right: auto;
+  font-size: 12px;
+  color: var(--failed);
+  font-family: var(--font-mono);
+  letter-spacing: 0.01em;
+}
+
+/* ─── Phase 10 · Quadrant picker (device composition) ────────────────── */
+
+/* The composition canvas: a real grid shaped by the layout (1 / 2-side / 2×2). 16:9 keeps it
+   reading as a video canvas; aspect-ratio reserves height before any cell is filled. */
+.quad-stage {
+  display: grid;
+  gap: 8px;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  padding: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border-hi);
+  border-radius: 10px;
+}
+.quad-cell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border-hi);
+  background: var(--bg-surface);
+  min-height: 0;
+  transition: border-color 140ms, background 140ms;
+}
+.quad-cell--filled { border-color: var(--accent); background: var(--accent-glow); }
+.quad-cell--empty { border-style: dashed; }
+/* Big quadrant number, top-left — mirrors the MonitorPicker numbering operators expect. */
+.quad-cell__index {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  font-family: var(--font-head);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-3);
+}
+.quad-cell--filled .quad-cell__index { color: var(--accent); }
+.quad-cell__name {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-2);
+  text-align: center;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.quad-cell--filled .quad-cell__name { color: var(--text); }
+.quad-cell__select {
+  width: 100%;
+  max-width: 220px;
+  padding: 6px 9px;
+  font-size: 12px;
+  background: var(--bg-raised);
+  color: var(--text);
+  border: 1px solid var(--border-hi);
+  border-radius: 6px;
+}
+.quad-cell__select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+
+/* ─── Phase 10 · Source order picker (device video/audio sources) ─────── */
+
+/* list-style:none drops the <ol> auto-marker so only the explicit __index number shows (no
+   "1. 1Name" double-number); each item is one flex row with controls pushed to the right. */
+.source-order-picker__list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.source-order-picker__item { display: flex; align-items: center; gap: 10px; }
+.source-order-picker__index {
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--text-2);
+  min-width: 1.4em;
+  text-align: right;
+}
+.source-order-picker__name {
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* Controls (↑ ↓ ×) sit in one row at the right edge; uniform square icon buttons. */
+.source-order-picker__controls { display: flex; gap: 6px; margin-left: auto; flex-shrink: 0; }
+.source-order-picker__controls .btn-icon { width: 30px; height: 30px; }
+.source-order-picker__empty { margin: 8px 0 0; }
+
+/* ─── Phase 10 · Add-source picker (modal) ───────────────────────────── */
+
+.picker-hint { margin: 0 0 14px; }
+.picker-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.picker-item { margin: 0; }
+/* Each option is a full-width clickable card: name (left, truncating) + kind chip (right). */
+.picker-item__btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 11px 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-hi);
+  border-radius: 8px;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 130ms, background 130ms, transform 80ms;
+}
+.picker-item__btn:hover { border-color: var(--accent); background: var(--accent-glow); }
+.picker-item__btn:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+.picker-item__btn:active { transform: translateY(1px); }
+.picker-item__label {
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.picker-item__hint { font-family: var(--font-mono); font-size: 11px; font-weight: 400; color: var(--text-3); }
+.picker-item__btn .pool-chip { flex-shrink: 0; }
+/* IP-camera inline URL entry row (replaces the button while typing). */
+.picker-item__inline { display: flex; gap: 8px; align-items: center; }
+.picker-item__url {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 11px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  background: var(--bg-raised);
+  color: var(--text);
+  border: 1px solid var(--border-hi);
+  border-radius: 6px;
+}
+.picker-item__url:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+
+/* ─── Phase 10 · Layout template (composition preview) ────────────────── */
+
+/* The Output canvas at its real W:H ratio (aspect-ratio set inline from output.width/height).
+   The grid subdivides it into the computed layout cells; each filled cell letterboxes the
+   source's real profile aspect so the operator sees pillar/letterbox vs the cell. */
+/* Dimension labels around the preview: actual width above, actual height rotated 90° on the left. */
+.canvas-dim { display: flex; flex-direction: column; align-items: center; margin-top: 12px; }
+.canvas-dim__width { font-family: var(--font-mono); font-size: 11px; color: var(--text-3); margin-bottom: 4px; }
+.canvas-dim__row { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; }
+.canvas-dim__height { writing-mode: vertical-rl; font-family: var(--font-mono); font-size: 11px; color: var(--text-3); }
+
+.layout-template {
+  width: 100%;
+  max-width: 330px;
+  margin: 0;
+  background: var(--bg);
+  border: 1px solid var(--border-hi);
+  overflow: hidden;
+}
+.layout-template__grid { display: grid; width: 100%; height: 100%; gap: 2px; background: var(--border); }
+.layout-template__cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg);
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+}
+/* Empty quadrant (e.g. 3-source 2×2) — the compositor leaves it background-black. */
+.layout-template__cell--empty { background: repeating-linear-gradient(45deg, var(--bg), var(--bg) 6px, var(--bg-surface) 6px, var(--bg-surface) 12px); }
+/* Draggable filled cell (drag-and-drop reorder) + drop-target highlight. */
+.layout-template__cell--draggable { cursor: grab; }
+.layout-template__cell--draggable:active { cursor: grabbing; }
+.layout-template__cell--dragover { outline: 2px dashed var(--accent); outline-offset: -2px; }
+.layout-template__media {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  box-sizing: border-box;
+  border: 1px solid var(--accent);
+  background: var(--accent-glow);
+  overflow: hidden;
+  min-width: 0;
+  min-height: 0;
+}
+.layout-template__num {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-family: var(--font-head);
+  font-weight: 700;
+  font-size: 11px;
+  color: var(--accent);
+}
+.layout-template__label {
+  font-size: 11px;
+  color: var(--text);
+  max-width: 90%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.layout-template__profile { font-family: var(--font-mono); font-size: 10px; color: var(--text-3); }
+.layout-template__empty-text {
+  font-family: var(--font-head);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-3);
+}
+
+/* ─── Phase 10 · Mic multi-select (device audio) ─────────────────────── */
+
+.mic-pick { list-style: none; padding: 0; margin: 0 0 6px; display: flex; flex-direction: column; gap: 4px; }
+.mic-pick__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--bg-surface);
+}
+.mic-pick__item--on { border-color: var(--transient); background: var(--transient-bg); }
+.mic-pick__item .checkbox { margin: 0; }
+.mic-pick__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-3);
+}
+.mic-pick__order {
+  font-weight: 600;
+  color: var(--transient);
+  padding: 1px 6px;
+  border: 1px solid rgba(129,140,248,0.35);
+  border-radius: 4px;
+}
+.track-plan strong { color: var(--text); }
+.track-plan { line-height: 1.5; }

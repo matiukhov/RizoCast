@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RizoCast.Contracts/RizoCast.Contracts.csproj" />
+    <Project Path="src/RizoCast.Hosting/RizoCast.Hosting.csproj" />
+    <Project Path="src/RizoCast.Source/RizoCast.Source.csproj" />
+    <Project Path="src/RizoCast.MediaCore.Source/RizoCast.MediaCore.Source.csproj" />
+    <Project Path="src/Source.Host/Source.Host.csproj" />
+    <Project Path="src/RizoCast.Receiver/RizoCast.Receiver.csproj" />
+    <Project Path="src/RizoCast.MediaCore.Receiver/RizoCast.MediaCore.Receiver.csproj" />
+    <Project Path="src/Receiver.Host/Receiver.Host.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RizoCast.Source.IntegrationTests/RizoCast.Source.IntegrationTests.csproj" />
+  </Folder>
+</Solution>

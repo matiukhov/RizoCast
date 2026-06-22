@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Cancel superseded runs on the same ref to save CI minutes.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-dotnet:
+    name: Build (.NET)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore
+        run: dotnet restore RizoCast.slnx
+
+      # Managed build only — gstreamer-sharp is referenced via the tracked
+      # in-repo assemblies (libs/*.dll); the native GStreamer runtime is a
+      # runtime-only dependency and is not required to compile.
+      - name: Build
+        run: dotnet build RizoCast.slnx --configuration Release --no-restore
+
+  build-clients:
+    name: Build (front-ends)
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        client: [SourceAdminClient, WebClient]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install
+        working-directory: clients/${{ matrix.client }}
+        run: npm ci
+
+      - name: Build
+        working-directory: clients/${{ matrix.client }}
+        run: npm run build

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RizoCast Source · Admin</title>
+    <!-- Typefaces: Syne (nav/headings), DM Sans (body), JetBrains Mono (readouts).
+         For air-gapped deployments swap to locally bundled woff2 in public/fonts/. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+    <!-- FOUC guard: apply the theme BEFORE the stylesheet paints. Stored choice
+         (rzc-theme) wins; otherwise auto-detect the OS preference on first visit.
+         Mirrored by clients/shared/ThemeProvider.tsx (same STORAGE_KEY). -->
+    <script>
+      (function () {
+        var t = localStorage.getItem('rzc-theme');
+        var theme = (t === 'light' || t === 'dark')
+          ? t
+          : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      }());
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

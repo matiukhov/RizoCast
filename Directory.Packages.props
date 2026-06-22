@@ -1,0 +1,61 @@
+<Project>
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.0" />
+    <!--
+      Logging.Abstractions: consumed by RizoCast.Hosting (the shared JSON-Lines + terminal
+      ILoggerProvider). Library is host-framework-free by design, so it can't ride on
+      Microsoft.AspNetCore.App; the abstractions package is the smallest dependency that
+      gives us ILoggerProvider/ILogger/LogLevel/EventId/IExternalScopeProvider.
+    -->
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
+    <!--
+      Phase 2 W2.1: SourceApiProxyClient uses AddStandardResilienceHandler to enforce
+      per-attempt + total request timeouts on the typed Source proxy. Retries are
+      explicitly disabled (MaxRetryAttempts=1) per ADR-0003 fail-fast invariant — the
+      handler is used for its timeout + circuit-breaker discipline, not for retry magic.
+    -->
+    <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.0.0" />
+    <!--
+      gstreamer-sharp binding is no longer a NuGet package. ADR-0012 (GstSharpBundle)
+      is superseded by an in-repo fork built from upstream gstreamer-sharp sources, shipped
+      as loose DLLs under <repo>/libs/ and referenced via <Reference HintPath="..."/> in
+      the projects that compile against Gst.*. Motivation: 2026-05-15 investigation found
+      GstSharpBundle leaks one full-frame native buffer per AppSink NewSample callback
+      (~7.6 MB/s during preview pipeline) regardless of using/ExtractDup-vs-Map; switching
+      to a fork we control lets us patch the offending ref-handling. The native GStreamer
+      runtime is operator-provisioned (or bundled via build/publish-source.ps1); both the
+      fork and the bundle target GStreamer 1.29.x.
+      See docs/adr/0012-gstreamer-sharp-acquisition-via-nuget.md (Superseded by 0022)
+      and docs/adr/0022-gstreamer-sharp-in-repo-fork.md (Accepted).
+    -->
+    <!--
+      Integration test packages (tests/RizoCast.Source.IntegrationTests). Wave 3+ infra
+      per plans/keen-puzzling-hollerith.md. xunit 2.9.x is the stable line; v3 is still
+      in alpha at the time of writing. Microsoft.NET.Test.Sdk 17.12+ is required for .NET 10
+      target framework discovery.
+    -->
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageVersion Include="OpenCvSharp4" Version="4.13.0.20260526" />
+    <PackageVersion Include="OpenCvSharp4.runtime.win" Version="4.13.0.20260302" />
+    <PackageVersion Include="xunit" Version="2.9.2" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <!--
+      MathNet.Numerics: FFT primitive (Fourier.ForwardReal) used by the RtspProbe's
+      routing-tone verification in Wave 4 of the test infra. Pre-installed here so the
+      Wave 3 csproj can pick it up without a separate Packages.props edit later.
+    -->
+    <PackageVersion Include="MathNet.Numerics" Version="5.0.0" />
+    <!--
+      NWaves: pure-managed C# DSP (LPC, windowing, filtering, polynomial roots, phase vocoder).
+      Phase 5 (ADR-0036) voice-anonymization bridge consumes it for the McAdams transform.
+      MIT-licensed and managed-only (no native DLLs) → minimal bundle footprint: framework-dependent
+      `dotnet publish` copies NWaves.dll into publish/source with no GStreamer-whitelist change
+      (contrast with Phase 4's OpenCvSharp natives). LICENSES gains an NWaves MIT entry (W5.4 D2).
+      0.9.6 is the latest release (targets netstandard2.0 → compatible with net10.0).
+    -->
+    <PackageVersion Include="NWaves" Version="0.9.6" />
+  </ItemGroup>
+</Project>

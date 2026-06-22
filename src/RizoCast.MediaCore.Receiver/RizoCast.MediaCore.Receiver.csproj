@@ -1,0 +1,54 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>RizoCast.MediaCore.Receiver</RootNamespace>
+    <AssemblyName>RizoCast.MediaCore.Receiver</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!--
+    Phase 2 W2.2 — RTSP ingest + BranchManager. Mirror of RizoCast.MediaCore.Source's csproj
+    layout: FrameworkReference for IServiceCollection/IHostedService/ILogger abstractions,
+    ProjectReference to Contracts, and the in-repo gstreamer-sharp bindings via <Reference>
+    pointing at libs/ (per ADR-0022 — same fork the Source media plane uses).
+
+    HTTP-surface discipline: MediaCore.Receiver must NOT register endpoints — endpoint
+    mapping lives in RizoCast.Receiver.Api. FrameworkReference Microsoft.AspNetCore.App
+    technically exposes Http types, but the boundary is enforced by namespace convention
+    and code review.
+
+    GStreamer init contract: AddRizoCastReceiver registers the receiver-side bootstrap
+    hosted service which calls GstRuntime.EnsureInitialized BEFORE AddReceiverMediaCore's
+    services are constructed (hosted-service start order — same trick Source uses).
+  -->
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RizoCast.Contracts\RizoCast.Contracts.csproj" />
+  </ItemGroup>
+
+  <!--
+    In-repo gstreamer-sharp fork (ADR-0022). Three managed DLLs needed:
+      - gstreamer-sharp.dll : Gst.* (Pipeline, Element, AppSink, Buffer, Caps, ...)
+      - glib-sharp.dll      : GLib.* (GObject base types, GValue, MainLoop)
+      - gio-sharp.dll       : GIO.*  (transitive dep of glib-sharp)
+    Reference Private defaults to true → DLLs are copied into bin/ and flow transitively
+    to dependent projects (RizoCast.Receiver, Receiver.Host). Native GStreamer runtime
+    stays operator-provisioned in dev, bundled via build/publish-receiver.ps1 in portable
+    distributions — GstRuntime.EnsureInitialized handles both modes.
+  -->
+  <ItemGroup>
+    <Reference Include="gstreamer-sharp">
+      <HintPath>..\..\libs\gstreamer-sharp.dll</HintPath>
+    </Reference>
+    <Reference Include="glib-sharp">
+      <HintPath>..\..\libs\glib-sharp.dll</HintPath>
+    </Reference>
+    <Reference Include="gio-sharp">
+      <HintPath>..\..\libs\gio-sharp.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+</Project>

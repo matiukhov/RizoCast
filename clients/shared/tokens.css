@@ -1,0 +1,125 @@
+/* RizoCast shared design tokens — single source of truth for both UIs.
+ *
+ * Imported by each client's index.css (`@import '../../shared/tokens.css';`).
+ * Two palettes: dark (default + explicit [data-theme="dark"]) and light
+ * ([data-theme="light"]). The active palette is selected by the data-theme
+ * attribute on <html>, set pre-mount by the inline FOUC script in index.html
+ * and toggled at runtime by shared/ThemeProvider.tsx.
+ *
+ * Design decisions (operator-confirmed 2026-06-05):
+ *  - Dark accent: sky-400 (#38bdf8), replacing the former amber.
+ *  - Light theme: clean white, violet-600 (#7c3aed) accent.
+ *  See docs/superpowers/specs/2026-06-05-theme-system-source-admin-design.md. */
+
+/* ── Dark (default + explicit) ────────────────────────────── */
+:root,
+[data-theme="dark"] {
+  /* Surfaces */
+  --bg:              #08090b;
+  --bg-raised:       #14161c;
+  --bg-surface:      #16171d;
+  --bg-overlay:      #1c1d26;
+
+  /* Borders */
+  --border:          #1f2029;
+  --border-hi:       #2e303d;
+  --border-hover:    #3a3a50;
+
+  /* Text */
+  --text:            #ededf2;
+  --text-2:          #9d9dba;
+  --text-3:          #6b6b88;
+
+  /* Accent (sky-400, replaces amber) */
+  --accent:              #38bdf8;
+  --accent-soft:         #0ea5e9;
+  --accent-hover:        #7dd3fc;
+  --accent-glow:         rgba(56, 189, 248, 0.13);
+  --accent-glow-strong:  rgba(56, 189, 248, 0.24);
+  --accent-text:         #08090b;   /* text on accent button */
+
+  /* Status */
+  --running:         #34d399;
+  --running-bg:      rgba(52, 211, 153, 0.09);
+  --failed:          #f87171;
+  --failed-bg:       rgba(248, 113, 113, 0.09);
+  --idle:            #46475c;
+  --idle-bg:         rgba(70, 71, 92, 0.22);
+  --transient:       #818cf8;
+  --transient-bg:    rgba(129, 140, 248, 0.1);
+  --reconnecting:    #fb923c;
+  --reconnecting-bg: rgba(251, 146, 60, 0.09);
+
+  /* Warning */
+  --warning:         #f0c040;
+  --warning-bg:      rgba(234, 179, 8, 0.06);
+  --warning-border:  rgba(234, 179, 8, 0.40);
+
+  /* Levels meter gradient */
+  --levels-start:    #22d3a0;
+  --levels-end:      #ff4444;
+  --levels-peak:     rgba(255, 255, 255, 0.75);
+
+  /* Typography */
+  --font-ui:   'DM Sans', -apple-system, system-ui, sans-serif;
+  --font-head: 'Syne', var(--font-ui);
+  --font-mono: 'JetBrains Mono', 'Consolas', ui-monospace, monospace;
+
+  color-scheme: dark;
+}
+
+/* ── Light ────────────────────────────────────────────────── */
+[data-theme="light"] {
+  /* Surfaces */
+  --bg:              #ffffff;
+  --bg-raised:       #f9fafb;
+  --bg-surface:      #f3f4f6;
+  --bg-overlay:      #ffffff;
+
+  /* Borders */
+  --border:          #e5e7eb;
+  --border-hi:       #d1d5db;
+  --border-hover:    #b4bbc6;
+
+  /* Text */
+  --text:            #111827;
+  --text-2:          #4b5563;
+  --text-3:          #9ca3af;
+
+  /* Accent (violet-600) */
+  --accent:              #7c3aed;
+  --accent-soft:         #6d28d9;
+  --accent-hover:        #8b5cf6;
+  --accent-glow:         rgba(124, 58, 237, 0.08);
+  --accent-glow-strong:  rgba(124, 58, 237, 0.16);
+  --accent-text:         #ffffff;
+
+  /* Status */
+  --running:         #059669;
+  --running-bg:      rgba(5, 150, 105, 0.08);
+  --failed:          #dc2626;
+  --failed-bg:       rgba(220, 38, 38, 0.08);
+  --idle:            #6b7280;
+  --idle-bg:         rgba(107, 114, 128, 0.12);
+  --transient:       #3b82f6;
+  --transient-bg:    rgba(59, 130, 246, 0.08);
+  --reconnecting:    #ea580c;
+  --reconnecting-bg: rgba(234, 88, 12, 0.08);
+
+  /* Warning */
+  --warning:         #b45309;
+  --warning-bg:      rgba(180, 83, 9, 0.06);
+  --warning-border:  rgba(180, 83, 9, 0.35);
+
+  /* Levels meter gradient */
+  --levels-start:    #059669;
+  --levels-end:      #dc2626;
+  --levels-peak:     rgba(0, 0, 0, 0.40);
+
+  /* Typography — identical to dark */
+  --font-ui:   'DM Sans', -apple-system, system-ui, sans-serif;
+  --font-head: 'Syne', var(--font-ui);
+  --font-mono: 'JetBrains Mono', 'Consolas', ui-monospace, monospace;
+
+  color-scheme: light;
+}

@@ -1,0 +1,5 @@
+# Phase 4 face-blur model assets (ADR-0035) — store byte-exact, never EOL-normalize.
+# The ONNX is binary; the Haar cascade XML must also stay verbatim so the OpenCV loader
+# reads the exact bytes the model was published with.
+*.onnx binary
+src/RizoCast.MediaCore.Source/models/*.xml binary

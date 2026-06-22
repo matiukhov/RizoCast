@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>RizoCast.Hosting</RootNamespace>
+    <AssemblyName>RizoCast.Hosting</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <!--
+    Shared host infrastructure: today only the JSON-Lines + terminal logger provider
+    (docs/logging.md §Implementation notes). Both Source.Host and Receiver.Host need
+    the same provider per logging.md §Concept ("Applies identically to Source and
+    Receiver"), so the implementation lives here and the two domain libraries
+    parameterise it with their own terminal-category whitelists. No ASP.NET Core
+    reference — the provider is pure Microsoft.Extensions.Logging infrastructure.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RizoCast.Contracts\RizoCast.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

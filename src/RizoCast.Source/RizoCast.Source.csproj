@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>RizoCast.Source</RootNamespace>
+    <AssemblyName>RizoCast.Source</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RizoCast.Contracts\RizoCast.Contracts.csproj" />
+    <!--
+      Shared host infrastructure (today: JSON-Lines + terminal logger provider). The
+      RizoCastLoggerProvider used to live in this project; it moved to RizoCast.Hosting
+      so Receiver can use the same JSON-Lines file shape without taking a Source
+      reference (Source/Receiver project arrows are independent per solution-layout.md).
+    -->
+    <ProjectReference Include="..\RizoCast.Hosting\RizoCast.Hosting.csproj" />
+    <!--
+      MediaCore reference added in Phase 1b W1b1/N2: SourceEndpointMapper's media-facing
+      endpoints (since W10.9 I3 the device-scoped MJPEG preview + levels handlers in
+      DeviceEndpoints, ADR-0057 (d); multipart mechanics per ADR-0021) consume
+      ICaptureLifecycle / DevicePreviewFactory / PreviewConnectionRegistry /
+      DeviceLevelsSnapshotStore / etc. from MediaCore. Direction
+      RizoCast.Source → RizoCast.MediaCore.Source is one-way per the plan §M1 decision;
+      MediaCore must not reference back into RizoCast.Source.
+    -->
+    <ProjectReference Include="..\RizoCast.MediaCore.Source\RizoCast.MediaCore.Source.csproj" />
+  </ItemGroup>
+
+  <!--
+    gstreamer-sharp C# bindings: in-repo fork (ADR-0012 superseded), DLLs in <repo>/libs/.
+    Same three managed DLLs as RizoCast.MediaCore.Source — duplication is intentional
+    because RizoCast.Source/Capture/* compiles against Gst.* directly (DeviceMonitor,
+    DeviceProvider, etc.), so it needs Reference items for the compile step. MSBuild
+    de-duplicates at copy time when the same Reference appears in two projects with
+    the same HintPath. Native runtime: operator-provisioned (system PATH) or bundled
+    via build/publish-source.ps1.
+  -->
+  <ItemGroup>
+    <Reference Include="gstreamer-sharp">
+      <HintPath>..\..\libs\gstreamer-sharp.dll</HintPath>
+    </Reference>
+    <Reference Include="glib-sharp">
+      <HintPath>..\..\libs\glib-sharp.dll</HintPath>
+    </Reference>
+    <Reference Include="gio-sharp">
+      <HintPath>..\..\libs\gio-sharp.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,86 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <RootNamespace>RizoCast.Source.Host</RootNamespace>
+    <AssemblyName>Source.Host</AssemblyName>
+    <UserSecretsId>rizocast-source-host</UserSecretsId>
+    <InvariantGlobalization>true</InvariantGlobalization>
+  </PropertyGroup>
+
+  <!--
+    Portable publish (ADR-0013) is driven by build/publish-source.ps1, which passes
+    the relevant flags on the `dotnet publish` command line rather than baking them
+    in here. The script invocation is roughly:
+        dotnet publish -c Release -r win-x64 (no self-contained) (no single-file)
+    Rationale for not pinning the flags in the csproj:
+      * Setting RuntimeIdentifier at project level forces RID-specific build output
+        for every `dotnet build` / `dotnet run`, which complicates the dev workflow
+        (build\dev.cmd) and contradicts the dev-mode fallback in GstRuntime (which
+        works across operator-provisioned and portable layouts identically).
+      * SelfContained / PublishSingleFile already default to the values we want for
+        framework-dependent publish; the script's explicit flags document intent
+        and guard against future SDK default churn.
+    Single-file is forbidden because the runtime/ folder is resolved via
+    AppContext.BaseDirectory; single-file extraction relocates the EXE to a temp
+    folder and breaks that contract. See ADR-0013 §Decision.
+  -->
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" />
+  </ItemGroup>
+
+  <!--
+    Exclude the runtime `data/` directory from build/publish output.
+    `DefaultConfigPath` in Program.cs is `./data/source.config.json` relative to
+    cwd, so `dotnet run` from this project folder writes source.config.json /
+    hardware-map.json straight into the source tree. Without this exclusion,
+    Microsoft.NET.Sdk.Web's default Content globs (which pick up *.json under the
+    project) include those dev artifacts in publish output — surviving
+    build/publish-source.ps1's `Remove-Item $OutputDir` (publish runs AFTER the
+    wipe and re-emits them) and crashing the next cold start whenever the
+    on-disk shape no longer matches the current contract (e.g. SampleRate
+    added 2026-05-22).
+  -->
+  <ItemGroup>
+    <Content Remove="data\**" />
+    <None Remove="data\**" />
+    <!--
+      Also exclude any NESTED data/ directory (e.g. a stray src\Source.Host\data\ left
+      behind by a `dotnet run` whose cwd was the wrong folder). The root-level glob above
+      only catches data\ directly under the project; a nested copy still matches Sdk.Web's
+      default **\*.json Content glob and leaks into publish (observed 2026-06-22: a stale
+      pre-ADR-0057 source.config.json shipped at publish\source\src\Source.Host\data\).
+    -->
+    <Content Remove="**\data\**" />
+    <None Remove="**\data\**" />
+    <!--
+      Also exclude runtime-WRITTEN config artifacts that can land LOOSE in the project root
+      (not under data\), e.g. a stray `.datasource.config.json` from a `dotnet run` whose
+      config-path arg mis-joined, or a hardware-map.json. These match Sdk.Web's default
+      **\*.json Content glob and otherwise ship a stale pre-ADR-0057 schema into publish
+      (observed 2026-06-22 at publish\source\.datasource.config.json). The *source.config.json
+      pattern also covers the bare source.config.json default. appsettings*.json are NOT matched
+      (they must still ship).
+    -->
+    <Content Remove="**\*source.config.json" />
+    <None Remove="**\*source.config.json" />
+    <Content Remove="**\hardware-map.json" />
+    <None Remove="**\hardware-map.json" />
+  </ItemGroup>
+
+  <!--
+    Vite emits the SourceAdminClient bundle into wwwroot/admin. Microsoft.NET.Sdk.Web
+    serves the content-root's wwwroot directly via UseStaticFiles and includes it in
+    the publish output by default — no explicit Content item needed. `dotnet run`
+    picks up fresh `npm run build` output immediately because the dev pipeline reads
+    from the project directory, not the bin output.
+  -->
+
+
+  <ItemGroup>
+    <ProjectReference Include="..\RizoCast.Contracts\RizoCast.Contracts.csproj" />
+    <ProjectReference Include="..\RizoCast.Source\RizoCast.Source.csproj" />
+    <ProjectReference Include="..\RizoCast.MediaCore.Source\RizoCast.MediaCore.Source.csproj" />
+  </ItemGroup>
+
+</Project>

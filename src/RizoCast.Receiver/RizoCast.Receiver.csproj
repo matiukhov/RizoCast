@@ -1,0 +1,37 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>RizoCast.Receiver</RootNamespace>
+    <AssemblyName>RizoCast.Receiver</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RizoCast.Contracts\RizoCast.Contracts.csproj" />
+    <!--
+      Shared host infrastructure (today: JSON-Lines + terminal logger provider). Same
+      provider as Source uses, parameterised here with Receiver-specific terminal
+      category prefixes (see Logging/LoggingCategories.cs). Required so the Receiver's
+      ILogger records land in data/logs/logs-*.log per docs/logging.md §Concept —
+      previously this was missing and Receiver logged only to stdout/Event Log.
+    -->
+    <ProjectReference Include="..\RizoCast.Hosting\RizoCast.Hosting.csproj" />
+    <!--
+      MediaCore.Receiver reference: the Receiver endpoint mapper needs DI-resolved
+      services from the media plane (branch manager, RTSP ingest pipeline) starting
+      in W2.4. Reference added now so Receiver.Host's project graph stays one-way
+      (Receiver.Host → RizoCast.Receiver → RizoCast.MediaCore.Receiver) per the
+      library-first invariant (CLAUDE.md §Library-first).
+    -->
+    <ProjectReference Include="..\RizoCast.MediaCore.Receiver\RizoCast.MediaCore.Receiver.csproj" />
+  </ItemGroup>
+
+</Project>

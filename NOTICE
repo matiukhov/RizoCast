@@ -1,0 +1,84 @@
+RizoCast
+Copyright 2026 Oleksandr Matiukhov
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+RizoCast's own source code (everything under src/, clients/, tests/, build/,
+scripts/, and docs/) is licensed under Apache-2.0. The third-party components
+below retain their own licenses; their presence does not relicense RizoCast's
+own code.
+
+==============================================================================
+Components redistributed inside this repository
+==============================================================================
+
+- gstreamer-sharp, glib-sharp, gio-sharp  (libs/*.dll)
+  License: GNU Lesser General Public License, version 2.1 (LGPL-2.1).
+  These assemblies are an IN-REPO FORK of the upstream gstreamer-sharp
+  bindings, modified per docs/adr/0022-gstreamer-sharp-in-repo-fork.md.
+  These are derived from upstream gstreamer-sharp:
+      https://gitlab.freedesktop.org/gstreamer/gstreamer-sharp
+  Because they are a MODIFIED LGPL library distributed in binary form, the
+  corresponding modified source (the upstream tree plus RizoCast's patches)
+  is available from the maintainer on request, as permitted by LGPL-2.1 §6.
+  Apache-2.0 application code links these as separate, replaceable dynamic
+  libraries; you may substitute your own build of compatible bindings.
+
+- YuNet face-detection model  (src/RizoCast.MediaCore.Source/models/
+  face_detection_yunet_2023mar.onnx)
+  License: MIT. Source: OpenCV Zoo (https://github.com/opencv/opencv_zoo).
+
+- Haar frontal-face cascade  (src/RizoCast.MediaCore.Source/models/
+  haarcascade_frontalface_default.xml)
+  License: Intel Open Source Computer Vision Library agreement
+  (3-clause BSD-style). The full license notice is embedded at the top of the
+  XML file itself. Created by Rainer Lienhart; Copyright (C) 2000 Intel Corp.
+
+==============================================================================
+Build/runtime dependencies (referenced, NOT vendored in this repository)
+==============================================================================
+
+Resolved by NuGet / npm at build time:
+
+- .NET runtime, ASP.NET Core, Microsoft.Extensions.* ............ MIT
+- OpenCvSharp4, OpenCvSharp4.runtime.win (bundles OpenCV) ........ Apache-2.0
+- NWaves (managed DSP) .......................................... MIT
+- MathNet.Numerics (tests) ...................................... MIT
+- xUnit ......................................................... Apache-2.0
+- React, react-dom, @tanstack/react-query, react-router,
+  react-hook-form, zod .......................................... MIT
+- dash.js ....................................................... BSD-3-Clause
+- Vite, ESLint ................................................. MIT
+- TypeScript .................................................... Apache-2.0
+
+==============================================================================
+Native GStreamer runtime (assembled at publish time, NOT in this repository)
+==============================================================================
+
+The portable distribution produced by build/publish-source.ps1 /
+publish-receiver.ps1 copies a curated GStreamer 1.29+ runtime alongside the
+executables. That runtime is NOT committed to this repository. It aggregates
+several independently-licensed plugins, each kept as a separate plugin DLL
+behind GStreamer's stable plugin API. The publish step emits a
+runtime/LICENSES/ directory carrying the applicable texts. Notable licenses:
+
+- GStreamer core / base / good plugins .......... LGPL-2.1 (relink notice in
+                                                  runtime/LICENSES/)
+- gst-plugins-rs (cmafmux, RTP, rav1e, dav1d) ... MPL-2.0 / BSD
+- x264 plugin (gstx264) ......................... GPL-2.0-or-later
+- FFmpeg via gstlibav ........................... LGPL-2.1 (LGPL build)
+- Fraunhofer FDK AAC (optional, opt-in only) .... Fraunhofer FDK AAC license
+                                                  (non-free; bundled only if
+                                                  present, never by default)
+- OpenCV native (via OpenCvSharp.runtime) ....... Apache-2.0
+- NVIDIA CUDA-12 redistributables (optional
+  NVENC support) ................................ NVIDIA proprietary redist
+
+Distributors of the built bundle should review runtime/LICENSES/ and the notes
+in README.md. To produce a purely permissive binary distribution, exclude the
+GPL x264 plugin and do not bundle the FDK-AAC plugin (hardware H.264/AV1,
+OpenH264, or the AV1 encoders cover the same codecs).
