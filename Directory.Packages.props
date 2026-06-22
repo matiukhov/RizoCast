@@ -3,7 +3,7 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
   </PropertyGroup>
   <ItemGroup>
-    <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="10.0.9" />
     <!--
       Logging.Abstractions: consumed by RizoCast.Hosting (the shared JSON-Lines + terminal
       ILoggerProvider). Library is host-framework-free by design, so it can't ride on
