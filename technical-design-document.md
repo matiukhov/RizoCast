@@ -376,8 +376,9 @@ WebRTC endpoints (`/api/webrtc/*`) have been removed.
 - Config writes are full-document writes; revision/validation have been removed (see [ADR-0010](docs/adr/0010-no-config-validation-trust-operator.md)).
 - Existing invalid config fails fast.
 - Missing config creates default config.
-- `auth.mode` valid only as `disabled`.
-- TLS valid only as disabled/null.
+- `auth.mode` (HTTP/admin) valid only as `disabled`.
+- TLS is operator-provisioned or app-generated per [ADR-0037](docs/adr/0037-tls-for-http-ws-rtsp-surfaces.md)/[ADR-0055](docs/adr/0055-unified-secure-mode-receiver-toggle-and-sourcelink-redesign.md); `null` ⇒ plaintext.
+- **RTSP basic-auth** ([ADR-0071](docs/adr/0071-rtsp-basic-auth.md)): `rtsp.credentials.mode = "basic"` enforces a single per-server `GstRTSPAuth` basic token (one credential pair for the whole Source, role `rizocast-user`, no anonymous default token → unauthenticated clients get RTSP 401), orthogonal to TLS (plaintext RTSP or RTSPS). Matrix: {none → no auth}, {TLS-only → cert + anonymous token}, {basic → basic token, 401 otherwise}, {basic+TLS → cert + basic}. Empty username/password with `mode == "basic"` → fail-fast `auth_credentials_missing` at attach. Third-party clients connect via `rtsp://user:pass@host:port/devices/<name>`. The Receiver forwards basic via `rtspsrc` `user-id`/`user-pw` element properties (never in the URL).
 - Receiver `recording.root` and `dash.root` must be relative safe paths under `wwwroot`.
 - A Receiver config with all branches disabled is invalid for runtime start.
 - `AudioLayout` (closed enum `NxC`, see [ADR-0009](docs/adr/0009-audio-layout-enum-with-cyclic-fill.md)) is immutable for a runtime session.

@@ -45,11 +45,9 @@ public static class ReceiverConfigDefaults
             ApiPort = 5444,
             RtspPort = 8554,
             // Mount NOT stored: each run targets a device by name; Receiver resolves the
-            // /devices/<name> mount live from Source (ADR-0044).
-            Credentials = new RtspCredentials
-            {
-                Mode = CredentialsMode.Anonymous,
-            },
+            // /devices/<name> mount live from Source (ADR-0044). RTSP credentials likewise NOT
+            // stored — resolved live from Source's GET /api/config server-side per-start
+            // (ADR-0071), never persisted on the Receiver.
         },
         Recording = new RecordingConfig
         {

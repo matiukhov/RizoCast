@@ -5,6 +5,7 @@ using Gst;
 using Microsoft.Extensions.Logging;
 using RizoCast.Contracts.Errors;
 using RizoCast.Contracts.Receiver;
+using RizoCast.Contracts.Source; // CredentialsMode — RtspCredentials lives in the Source contract namespace.
 using RizoCast.MediaCore.Receiver.Branching;
 using Task = System.Threading.Tasks.Task;
 using TaskCompletionSource = System.Threading.Tasks.TaskCompletionSource;
@@ -134,7 +135,7 @@ internal sealed class RtspIngestPipeline : IRtspIngestPipeline, IAsyncDisposable
 
     public event EventHandler<IngestFault>? Faulted;
 
-    public async Task StartAsync(string mountPath, CancellationToken cancellationToken = default)
+    public async Task StartAsync(string mountPath, RtspCredentials credentials, CancellationToken cancellationToken = default)
     {
         Pipeline pipeline;
         Element rtspsrc;
@@ -184,7 +185,7 @@ internal sealed class RtspIngestPipeline : IRtspIngestPipeline, IAsyncDisposable
             // -------- Build rtspsrc --------
             rtspsrc = ElementFactory.Make("rtspsrc", "src")
                 ?? throw new InvalidOperationException("ElementFactory.Make('rtspsrc') returned null — gst-plugins-good missing or rtspsrc not registered.");
-            ConfigureRtspsrc(rtspsrc, cfg, mountPath);
+            ConfigureRtspsrc(rtspsrc, cfg, mountPath, credentials);
             pipeline.Add(rtspsrc);
 
             // Wire pad-added BEFORE state change — rtspsrc may emit pads from PAUSED → PLAYING,
@@ -316,9 +317,11 @@ internal sealed class RtspIngestPipeline : IRtspIngestPipeline, IAsyncDisposable
     /// Configure <c>rtspsrc</c> per <c>phase-2-plan.md §C1</c> plus RTSPS trust
     /// (<c>tls-validation-flags=0</c> on <c>rtsps://</c>, ADR-0037). Location URL built from
     /// <c>SourceLinkConfig</c> host/port; <c>rtsp</c>/<c>rtsps</c> scheme from secure-mode
-    /// (<c>cfg.Tls != null</c>, ADR-0055).
+    /// (<c>cfg.Tls != null</c>, ADR-0055). <paramref name="credentials"/> are resolved live from
+    /// Source's <c>GET /api/config</c> server-side per-start (control plane, ADR-0044/0071) — NOT
+    /// from Receiver config (no longer stored) — and applied as element properties, never the URL.
     /// </summary>
-    private static void ConfigureRtspsrc(Element rtspsrc, ReceiverConfig cfg, string mountPath)
+    private static void ConfigureRtspsrc(Element rtspsrc, ReceiverConfig cfg, string mountPath, RtspCredentials credentials)
     {
         // Secure-mode flag (ADR-0055) drives BOTH the URL scheme and the TLS trust below —
         // one denominator, so scheme and trust can never disagree.
@@ -352,8 +355,17 @@ internal sealed class RtspIngestPipeline : IRtspIngestPipeline, IAsyncDisposable
         // GstRTSPSrcTimeout (RTCP). x264enc/avenc_aac still negotiate in <1 s.
         rtspsrc.Prop("tcp-timeout", 15_000_000UL);
 
-        // Auth anonymous-only (auth.mode="disabled", matches Source). user-id/user-pw default
-        // is null, so any setting would itself be a deviation — no call, defaults stand.
+        // Basic-auth (ADR-0071): forward operator credentials to the same WWW-Authenticate handshake the
+        // Source now requires. The credentials are resolved LIVE from Source's GET /api/config server-side
+        // per-start (control plane, ADR-0044/0071) — never persisted on the Receiver, never browser-exposed.
+        // Set via element properties (NOT embedded in the location URL) so the password never appears in any
+        // pipeline/launch log. Anonymous mode leaves user-id/user-pw at their null default → unauthenticated
+        // DESCRIBE, byte-identical to pre-ADR-0071.
+        if (credentials.Mode == CredentialsMode.Basic)
+        {
+            rtspsrc.Prop("user-id", credentials.Username ?? string.Empty);
+            rtspsrc.Prop("user-pw", credentials.Password ?? string.Empty);
+        }
     }
 
     /// <summary>

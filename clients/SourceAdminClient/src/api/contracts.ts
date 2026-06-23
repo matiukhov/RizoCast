@@ -638,7 +638,7 @@ export const ErrorCode = {
   RuntimeAlreadyRunning: 'runtime_already_running',
   RuntimeNotRunning: 'runtime_not_running',
   // preview_unavailable deleted in W10.9 I3 — only emitter was the per-source levels endpoint.
-  AuthNotSupported: 'auth_not_supported',
+  // auth_not_supported deleted (ADR-0071) — RTSP basic-auth is now fully supported server-side.
   EncoderParamInvalid: 'encoder_param_invalid',
   InternalError: 'internal_error',
   // Phase 8 IP camera (ADR-0038/0039). Declared now; runtime emission lands at mount/probe in a later block.

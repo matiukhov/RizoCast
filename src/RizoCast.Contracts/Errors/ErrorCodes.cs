@@ -49,8 +49,9 @@ public static class ErrorCodes
     // preview_unavailable removed (ADR-0057 (d)): its only emitter was the deleted per-source
     // levels endpoint. Device-scoped GET /api/devices/{name}/levels is always 200 once runnable.
 
-    /// <summary>409 · RTSP. <c>rtsp.credentials.mode == "basic"</c> but only anonymous mode is supported (auth still disabled). Recovery: set <c>rtsp.credentials.mode = "anonymous"</c>, or await a basic-auth ADR.</summary>
-    public const string AuthNotSupported = "auth_not_supported";
+    /// <summary>409 · RTSP. <c>rtsp.credentials.mode == "basic"</c> but username and/or password is empty (ADR-0071).
+    /// Runtime fail-fast at RTSP bind — ADR-0010 leaves save-time unvalidated.</summary>
+    public const string AuthCredentialsMissing = "auth_credentials_missing";
 
     /// <summary>500 · RTSP. Encoder/payloader parameter combination rejected at pipeline build (e.g. frame-rate denominator zero → undefined GOP). Caller sees the offending param in <c>details</c>. Recovery: fix the config.</summary>
     public const string EncoderParamInvalid = "encoder_param_invalid";

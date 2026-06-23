@@ -230,6 +230,23 @@ internal static class GstRtspServerInterop
     [DllImport(GstRtspServerLib, EntryPoint = "gst_rtsp_auth_set_default_token", CallingConvention = CallingConvention.Cdecl)]
     internal static extern void RtspAuthSetDefaultToken(IntPtr auth, IntPtr token);
 
+    /// <summary><c>gchar * gst_rtsp_auth_make_basic(const gchar* user, const gchar* pass)</c>.
+    /// Builds the base64("user:pass") credential string consumed by <see cref="RtspAuthAddBasic"/>.
+    /// Transfer-full <c>gchar*</c> → caller MUST release with <see cref="GFree"/>. Returned as a raw
+    /// <see cref="IntPtr"/> (not an auto-marshalled string) precisely so the original pointer survives
+    /// for g_free; marshalling to a managed string would copy the bytes and lose the pointer to free.</summary>
+    [DllImport(GstRtspServerLib, EntryPoint = "gst_rtsp_auth_make_basic", CallingConvention = CallingConvention.Cdecl)]
+    internal static extern IntPtr RtspAuthMakeBasic(
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string user,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string pass);
+
+    /// <summary><c>void gst_rtsp_auth_add_basic(GstRTSPAuth*, const gchar* basic, GstRTSPToken*)</c>.
+    /// Maps the base64 credential (<paramref name="basic"/>, the raw IntPtr from <see cref="RtspAuthMakeBasic"/>)
+    /// to <paramref name="token"/>. transfer-none on token — auth refs it internally; the caller still
+    /// unrefs its own token ref via <see cref="MiniObjectUnref"/>.</summary>
+    [DllImport(GstRtspServerLib, EntryPoint = "gst_rtsp_auth_add_basic", CallingConvention = CallingConvention.Cdecl)]
+    internal static extern void RtspAuthAddBasic(IntPtr auth, IntPtr basic, IntPtr token);
+
     /// <summary><c>GstRTSPPermissions * gst_rtsp_permissions_new(void)</c>. Transfer-full; release via <see cref="MiniObjectUnref"/> (<c>gst_rtsp_permissions_unref</c> is a macro for it).</summary>
     [DllImport(GstRtspServerLib, EntryPoint = "gst_rtsp_permissions_new", CallingConvention = CallingConvention.Cdecl)]
     internal static extern IntPtr RtspPermissionsNew();
@@ -258,6 +275,11 @@ internal static class GstRtspServerInterop
     internal const string PermMediaFactoryConstruct = "media.factory.construct";
     /// <summary>The role RizoCast grants unauthenticated TLS clients (anonymous-over-TLS, ADR-0037).</summary>
     internal const string AnonymousRole = "anonymous";
+
+    /// <summary>Role string carried by the basic-auth token + granted on every factory when
+    /// credentials.mode=basic (ADR-0071). Distinct from <see cref="AnonymousRole"/> so the
+    /// anonymous default-token path and the basic-credential path never alias.</summary>
+    internal const string BasicAuthRole = "rizocast-user";
 
     /// <summary>
     /// <c>void gst_rtsp_client_close(GstRTSPClient*)</c> — terminate this client's RTSP

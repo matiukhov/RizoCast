@@ -53,7 +53,6 @@ export interface SourceLinkConfig {
   host: string;
   apiPort: number;
   rtspPort: number;
-  credentials: RtspCredentials;
 }
 
 export interface RecordingConfig {

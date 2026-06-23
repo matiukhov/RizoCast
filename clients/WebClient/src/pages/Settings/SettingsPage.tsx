@@ -226,9 +226,9 @@ function SettingsForm({ initial }: { initial: ReceiverConfig }): React.JSX.Eleme
             />
           </label>
         </details>
-        {/* Credentials block intentionally hidden — Phase 2 only exercises
-            anonymous mode (CLAUDE.md §Auth/TLS invariant). Basic mode surfaces
-            auth_not_supported at runtime/start. */}
+        {/* No credentials block — the Receiver no longer stores RTSP credentials in
+            its config (SourceLinkConfig has host/apiPort/rtspPort only). They are
+            resolved live from Source at connect time, so there is nothing to enter here. */}
       </fieldset>
 
       <fieldset>

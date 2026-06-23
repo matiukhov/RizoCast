@@ -181,6 +181,8 @@ Phase 1b: Output Status DTO ([contracts.md](contracts.md#output-status-dto)). No
 ### `POST /api/outputs/rtsp/credentials`
 Phase 1a → 501 `runtime_not_implemented` (capture credentials mode `anonymous`, nothing to rotate). Phase 1b → rotation endpoint for basic credentials.
 
+> **RTSP basic-auth is functional** ([ADR-0071](adr/0071-rtsp-basic-auth.md)). The credential pair lives in the config field `rtsp.credentials` (`mode: "anonymous" | "basic"`, `username`/`password`) — there is no separate enable endpoint. When `mode == "basic"` the Source builds a single per-server `GstRTSPAuth` basic token (role `rizocast-user`, no anonymous default token → unauthenticated clients get RTSP **401**); third-party clients connect with `rtsp://user:pass@host:port/devices/<name>`. `mode == "basic"` with an empty username/password fails fast at attach with `auth_credentials_missing`. Basic auth is orthogonal to TLS (works over plaintext RTSP or RTSPS). One pair for the whole Source — not per-mount/per-device.
+
 ## TLS
 
 ### `POST /api/tls/provision`
@@ -329,7 +331,7 @@ W2.4. Drives the Receiver via `ReceiverRuntimeOrchestrator` Idle → Starting �
 ```json
 { "deviceName": "<virtual device name>" }
 ```
-`deviceName` required (non-blank). The Receiver resolves it **live** at start: it fetches `GET /api/devices` from Source, maps the name → the device's `/devices/<name>` RTSP mount ([ADR-0044](adr/0044-multi-mount-rtsp-virtual-devices.md)), and ingests that mount. The mount is **not stored** in config (`SourceLinkConfig` carries only host/apiPort/rtspPort/credentials) — this is a control-plane resolution at every start, never a persisted value.
+`deviceName` required (non-blank). The Receiver resolves it **live** at start: it fetches `GET /api/devices` from Source, maps the name → the device's `/devices/<name>` RTSP mount ([ADR-0044](adr/0044-multi-mount-rtsp-virtual-devices.md)), and ingests that mount. The mount is **not stored** in config (`SourceLinkConfig` carries only host/apiPort/rtspPort) — this is a control-plane resolution at every start, never a persisted value. RTSP credentials are likewise **not stored** on the Receiver: when the Source uses basic auth they are resolved live from Source `GET /api/config` (`rtsp.credentials`) at connect and forwarded to `rtspsrc` server-side ([ADR-0071](adr/0071-rtsp-basic-auth.md)).
 
 - **202** + `{"state":"running"}` — the orchestrator landed on Running.
 - **400 `device_name_required`** — body missing or `deviceName` blank.

@@ -197,9 +197,10 @@ internal sealed class GTlsCertificateSafeHandle : SafeHandleZeroOrMinusOneIsInva
 
 /// <summary>
 /// SafeHandle around <c>GstRTSPAuth*</c> (transfer-full); <see cref="ReleaseHandle"/> calls <c>g_object_unref</c>.
-/// Used ONLY as a TLS-cert carrier (auth-mode NONE — anonymous-over-TLS, TLS ≠ auth, ADR-0037), never for
-/// basic/client-cert auth. Since <c>gst_rtsp_server_set_auth</c> is transfer-none (server takes its own ref),
-/// this handle keeps its initial ref and must be disposed AFTER the server (server → auth → cert teardown order).
+/// The single per-server auth object: it carries the TLS cert (auth-mode NONE — anonymous-over-TLS, TLS ≠ auth,
+/// ADR-0037) AND/OR the basic-auth credential (ADR-0071), in any combination of the {none, TLS, basic, basic+TLS}
+/// matrix. Since <c>gst_rtsp_server_set_auth</c> is transfer-none (server takes its own ref), this handle keeps its
+/// initial ref and must be disposed AFTER the server (server → auth → cert teardown order).
 /// </summary>
 internal sealed class RtspAuthSafeHandle : SafeHandleZeroOrMinusOneIsInvalid
 {

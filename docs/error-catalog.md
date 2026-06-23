@@ -47,7 +47,7 @@ All API errors are returned as JSON of the same shape:
 | `runtime_invalid_transition` | 409 | Runtime state | An invalid transition (e.g. `start` from `running`). | See [runtime-states.md](runtime-states.md). |
 | `runtime_already_running` | 409 | Runtime | `POST /api/runtime/start` when the state is already `running`. | `stop` first. |
 | `runtime_not_running` | 409 | Runtime | `POST /api/runtime/stop` when the state is `idle`. | — |
-| `auth_not_supported` | 409 | RTSP | `rtsp.credentials.mode == "basic"` but Phase 1b supports only `anonymous`. CLAUDE.md §Architectural invariants pins `auth.mode = "disabled"`. | Set `rtsp.credentials.mode = "anonymous"` via the Settings UI or wait for an ADR on basic-auth. |
+| `auth_credentials_missing` | 409 | RTSP | Emitted at RTSP server bind when `rtsp.credentials.mode == "basic"` but the username and/or password is empty. Runtime fail-fast — ADR-0010 leaves save-time unvalidated (ADR-0071). | Fill in both the username and password for basic auth. |
 | `encoder_param_invalid` | 500 | MediaCore | An encoder/payloader numeric parameter is invalid (e.g. a zero frame-rate denominator → undefined GOP). `details` points to the offending parameter. | Fix the config. |
 | `internal_error` | 500 | Any | An unexpected exception. Must be accompanied by a full stack trace in the log. | Bug; report with `traceId`. |
 

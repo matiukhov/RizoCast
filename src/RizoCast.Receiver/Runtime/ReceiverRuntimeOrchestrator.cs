@@ -137,6 +137,13 @@ public sealed class ReceiverRuntimeOrchestrator
             }
             var mountPath = deviceEntry.MountPath;
 
+            // Resolve RTSP credentials LIVE from Source's GET /api/config, server-side (control
+            // plane, ADR-0044/0071). They are NOT stored on the Receiver (no SourceLinkConfig.Credentials)
+            // and NEVER flow through a browser-facing proxy response — they are fed straight into rtspsrc.
+            // A fetch failure maps to SourceUnreachableException via the existing catch ladder (no new handling).
+            var srcConfig = await _proxy.GetConfigAsync(cancellationToken).ConfigureAwait(false);
+            var credentials = srcConfig.Rtsp.Credentials;
+
             // Step 3: StartSourceRuntime — best-effort. Source's runtime is consumer-demand-driven
             // (ADR-0011); the Receiver becomes the consumer when RTSP connects. Explicit POST
             // /api/source/runtime/start is a HINT, not a hard dependency. If Source is already
@@ -153,7 +160,7 @@ public sealed class ReceiverRuntimeOrchestrator
             // is also covered by this call. Step labels are split for operator-facing
             // observability, not code structure.
             _state.SetStep(ReceiverPipelineStep.RtspDiscover);
-            await _ingest.StartAsync(mountPath, cancellationToken).ConfigureAwait(false);
+            await _ingest.StartAsync(mountPath, credentials, cancellationToken).ConfigureAwait(false);
 
             // Step 5: DeriveMediaFacts — MediaPlaneBridgeHostedService already published facts
             // into the state snapshot when MediaFactsResolved fired inside StartAsync above.

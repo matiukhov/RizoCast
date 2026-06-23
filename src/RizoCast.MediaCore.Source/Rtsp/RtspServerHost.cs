@@ -22,14 +22,17 @@ namespace RizoCast.MediaCore.Source.Rtsp;
 
 /// <summary>
 /// Hosted service that owns the GStreamer RTSP server's lifetime: server bind, client connect/disconnect →
-/// <see cref="ICaptureLifecycle"/>, shared media factories, anonymous-only auth (basic rejected). Architecture
+/// <see cref="ICaptureLifecycle"/>, shared media factories, and the per-server auth matrix
+/// (none / TLS / basic / basic+TLS — <see href="../../../../docs/adr/0071-rtsp-basic-auth.md">ADR-0071</see>,
+/// <see href="../../../../docs/adr/0037-tls-for-http-ws-rtsp-surfaces.md">ADR-0037</see>). Architecture
 /// per <see href="../../../../docs/adr/0016-gst-rtsp-server-via-pinvoke.md">ADR-0016</see>.
 ///
 /// <para>
-/// <b>Boot sequence.</b> Auth preflight (reject basic) → ensure GStreamer init → start the dedicated GLib
-/// MainLoop thread (gst-rtsp-server signals/watches fire there) → create server, set service+address, mount the
-/// per-device + passthrough factories → hook <c>client-connected</c> → attach to the default GMainContext
-/// (non-zero = bound, zero = bind failure).
+/// <b>Boot sequence.</b> Ensure GStreamer init → start the dedicated GLib MainLoop thread (gst-rtsp-server
+/// signals/watches fire there) → create server, set service+address, build the auth object (cert and/or basic
+/// credential, with the credential fail-fast in <see cref="BindAndAttach"/>), mount the per-device + passthrough
+/// factories → hook <c>client-connected</c> → attach to the default GMainContext (non-zero = bound, zero = bind
+/// failure).
 /// </para>
 ///
 /// <para>
@@ -47,7 +50,6 @@ internal sealed class RtspServerHost : BackgroundService, IRtspClientKicker, IRt
     private static readonly EventId ServerStoppingEvent = new(5803, "Rtsp-server-stopping");
     private static readonly EventId ClientConnectedEvent = new(5810, "Rtsp-client-connected");
     private static readonly EventId ClientClosedEvent = new(5811, "Rtsp-client-closed");
-    private static readonly EventId AuthNotSupportedEvent = new(5820, "Rtsp-auth-not-supported");
     private static readonly EventId LaunchStringEvent = new(5830, "Rtsp-factory-launch");
     private static readonly EventId MediaErrorEvent = new(5831, "Rtsp-media-bus-error");
     private static readonly EventId MediaWarningEvent = new(5832, "Rtsp-media-bus-warning");
@@ -143,7 +145,6 @@ internal sealed class RtspServerHost : BackgroundService, IRtspClientKicker, IRt
     protected override Task ExecuteAsync(CancellationToken stoppingToken)
     {
         var cfg = _configReader.Current;
-        EnsureAuthSupported(cfg);
 
         // GStreamer init is owned by SourceBootstrapHostedService, whose StartAsync runs to completion before ours,
         // so Gst.Application.Init has already run. We do NOT cross-reference RizoCast.Source.Capture from here
@@ -219,23 +220,6 @@ internal sealed class RtspServerHost : BackgroundService, IRtspClientKicker, IRt
     }
 
     /// <summary>
-    /// Anonymous-only credentials preflight (R4). Basic-mode persists fine (no save-time
-    /// validation per ADR-0010), but reaching ExecuteAsync with basic auth means the host
-    /// would silently half-start; throw loudly so the operator sees a single clear error.
-    /// </summary>
-    private void EnsureAuthSupported(SourceConfig cfg)
-    {
-        if (cfg.Rtsp.Credentials.Mode == CredentialsMode.Basic)
-        {
-            var ex = new AuthNotSupportedException("basic");
-            _logger.Log(LogLevel.Error, AuthNotSupportedEvent, exception: ex,
-                state: cfg.Rtsp.Credentials.Mode.ToString(),
-                formatter: (s, _) => $"rtsp-server boot refused · credentials.mode={s}");
-            throw ex;
-        }
-    }
-
-    /// <summary>
     /// Builds the server, configures address/port, optionally mounts the media factory if
     /// the config is runnable, hooks the client-connected signal, and attaches the server
     /// to the default GMainContext. Throws when the bind fails (e.g. port in use); the
@@ -257,50 +241,9 @@ internal sealed class RtspServerHost : BackgroundService, IRtspClientKicker, IRt
         var bindAddress = string.IsNullOrWhiteSpace(cfg.Rtsp.BindAddress) ? "127.0.0.1" : cfg.Rtsp.BindAddress;
         GstRtspServerInterop.RtspServerSetAddress(_server.Raw, bindAddress);
 
-        // RTSPS per ADR-0037: when TlsConfig is set, build a GstRTSPAuth carrying the operator
-        // cert and attach it to the server. From this point the server accepts ONLY TLS-negotiated
-        // clients (rtsps://). auth-mode stays NONE — TLS is decoupled from auth (basic still
-        // rejected by EnsureAuthSupported; this auth object is purely a cert carrier).
-        if (cfg.Tls is { } tls)
-        {
-            var pem = RtspTlsCertificateLoader.ToCombinedPem(tls, AppContext.BaseDirectory);
-            var certPtr = GstRtspServerInterop.TlsCertificateNewFromPem(pem, (IntPtr)(-1), out var errPtr);
-            if (certPtr == IntPtr.Zero)
-            {
-                var msg = ReadGErrorMessage(errPtr) ?? "<no GError>";
-                if (errPtr != IntPtr.Zero) GstRtspServerInterop.GErrorFree(errPtr);
-                throw new InvalidOperationException($"tls_cert_load_failed: g_tls_certificate_new_from_pem failed — {msg}");
-            }
-            if (errPtr != IntPtr.Zero) GstRtspServerInterop.GErrorFree(errPtr); // defensive: GIO may set a non-fatal warning
-            _tlsCert = Native.GTlsCertificateSafeHandle.Adopt(certPtr);
-            _auth = Native.RtspAuthSafeHandle.Create();
-            GstRtspServerInterop.RtspAuthSetTlsAuthenticationMode(_auth.Raw, GstRtspServerInterop.GTlsAuthenticationNone);
-            GstRtspServerInterop.RtspAuthSetTlsCertificate(_auth.Raw, _tlsCert.Raw);
-            GstRtspServerInterop.RtspServerSetAuth(_server.Raw, _auth.Raw);
-
-            // Attaching auth turns on factory permission checks; an unauthenticated client needs a default token
-            // whose role the factory grants, else gst-rtsp-server answers RTSP 401. Install an "anonymous" default
-            // token (anonymous-over-TLS, ADR-0037 — still no basic/client-cert); the factory grants it in
-            // ApplyFactoryTransportAndPermissions.
-            var anonToken = GstRtspServerInterop.RtspTokenNew(
-                GstRtspServerInterop.TokenMediaFactoryRole, GstRtspServerInterop.GTypeString,
-                GstRtspServerInterop.AnonymousRole, IntPtr.Zero);
-            if (anonToken == IntPtr.Zero)
-            {
-                throw new InvalidOperationException("tls_cert_load_failed: gst_rtsp_token_new returned NULL (anonymous default token).");
-            }
-            try
-            {
-                GstRtspServerInterop.RtspAuthSetDefaultToken(_auth.Raw, anonToken);
-            }
-            finally
-            {
-                // set_default_token took its own ref; release ours (token unref == mini-object unref).
-                GstRtspServerInterop.MiniObjectUnref(anonToken);
-            }
-
-            _logger.LogInformation("rtsp-server TLS enabled (rtsps://) · certKind={CertKind} (ADR-0037)", tls.CertKind);
-        }
+        // Build + attach the single per-server GstRTSPAuth (TLS cert and/or basic credential), including the
+        // basic-auth credential fail-fast. No-op for plaintext anonymous. ADR-0037/0071.
+        BuildServerAuth(cfg);
 
         // Mount-points created ONCE; the server attaches once and serves ALL device factories (ADR-0044 §2).
         // Order: create mount-points, hook client-connected, then mount each runnable device + optional passthrough.
@@ -331,6 +274,100 @@ internal sealed class RtspServerHost : BackgroundService, IRtspClientKicker, IRt
             exception: null,
             state: (boundUrl, factoryMounted),
             formatter: (s, _) => $"rtsp-server-bound · url={s.Item1} · factoryMounted={s.Item2}");
+    }
+
+    /// <summary>
+    /// Build the single per-server <c>GstRTSPAuth</c> (ADR-0071 OQ1: one credential pair for all mounts) and
+    /// attach it to <see cref="_server"/>. It carries the TLS cert (ADR-0037, when secure-mode) AND/OR the
+    /// basic-auth credential, covering the {none, TLS, basic, basic+TLS} matrix. No-op for plaintext anonymous
+    /// (no auth object → permission checks stay off → byte-identical to pre-Phase-7). The auth + cert handles are
+    /// disposed AFTER the server in <see cref="DetachAndTearDown"/> (server → auth → cert teardown order).
+    /// </summary>
+    /// <exception cref="InvalidOperationException">
+    /// <c>auth_credentials_missing</c> (basic mode with empty username/password — runtime gate; ADR-0010 leaves
+    /// save-time unvalidated) or <c>tls_cert_load_failed</c> (cert load / native token alloc failure). Both ride
+    /// <see cref="ExecuteAsync"/>'s catch → host shutdown, matching the file's string-prefixed error convention.
+    /// </exception>
+    private void BuildServerAuth(SourceConfig cfg)
+    {
+        var creds = cfg.Rtsp.Credentials;
+        var basicAuth = creds.Mode == CredentialsMode.Basic;
+
+        // Basic-auth requires both fields. Reaching bind with mode=basic + empty user/pass would create an
+        // unsatisfiable login (every client 401s) — fail loud, not silent half-start. Maps to auth_credentials_missing.
+        if (basicAuth && (string.IsNullOrEmpty(creds.Username) || string.IsNullOrEmpty(creds.Password)))
+        {
+            throw new InvalidOperationException(
+                "auth_credentials_missing: rtsp.credentials.mode=basic requires non-empty username and password.");
+        }
+
+        // No TLS and no basic → no auth object, permission checks stay off (plaintext anonymous). Leave early.
+        if (cfg.Tls is null && !basicAuth)
+        {
+            return;
+        }
+
+        _auth = Native.RtspAuthSafeHandle.Create();
+
+        // Create a media-factory-role token, hand it live to <paramref name="use"/>, and ALWAYS unref our ref
+        // (the consuming call — add_basic / set_default_token — takes its own ref, transfer-none). Centralizes the
+        // native-refcount finally-unref dance so the two credential paths can't drift or leak a token ref.
+        void WithRoleToken(string role, Action<IntPtr> use)
+        {
+            var token = GstRtspServerInterop.RtspTokenNew(
+                GstRtspServerInterop.TokenMediaFactoryRole, GstRtspServerInterop.GTypeString, role, IntPtr.Zero);
+            if (token == IntPtr.Zero)
+                throw new InvalidOperationException($"tls_cert_load_failed: gst_rtsp_token_new returned NULL (role={role}).");
+            try { use(token); }
+            finally { GstRtspServerInterop.MiniObjectUnref(token); }
+        }
+
+        if (cfg.Tls is { } tlsCfg)
+        {
+            // RTSPS per ADR-0037: load the operator cert and attach it; from this point the server accepts ONLY
+            // TLS-negotiated clients (rtsps://). auth-mode stays NONE — TLS is decoupled from client authentication
+            // (the basic credential, if any, is layered on independently below).
+            var pem = RtspTlsCertificateLoader.ToCombinedPem(tlsCfg, AppContext.BaseDirectory);
+            var certPtr = GstRtspServerInterop.TlsCertificateNewFromPem(pem, (IntPtr)(-1), out var errPtr);
+            if (certPtr == IntPtr.Zero)
+            {
+                var msg = ReadGErrorMessage(errPtr) ?? "<no GError>";
+                if (errPtr != IntPtr.Zero) GstRtspServerInterop.GErrorFree(errPtr);
+                throw new InvalidOperationException($"tls_cert_load_failed: g_tls_certificate_new_from_pem failed — {msg}");
+            }
+            if (errPtr != IntPtr.Zero) GstRtspServerInterop.GErrorFree(errPtr); // defensive: GIO may set a non-fatal warning
+            _tlsCert = Native.GTlsCertificateSafeHandle.Adopt(certPtr);
+            GstRtspServerInterop.RtspAuthSetTlsAuthenticationMode(_auth.Raw, GstRtspServerInterop.GTlsAuthenticationNone);
+            GstRtspServerInterop.RtspAuthSetTlsCertificate(_auth.Raw, _tlsCert.Raw);
+            _logger.LogInformation("rtsp-server TLS enabled (rtsps://) · certKind={CertKind} (ADR-0037)", tlsCfg.CertKind);
+        }
+
+        if (basicAuth)
+        {
+            // Map base64(user:pass) → a token carrying BasicAuthRole; the factory grants that role access+construct
+            // (ApplyFactoryTransportAndPermissions). No default token in basic mode → unauthenticated clients get
+            // RTSP 401 (that is the whole point). ADR-0071. This holds over both plaintext and TLS: requesting basic
+            // intentionally disallows anonymous, so omitting the anonymous default token 401s any client lacking the
+            // basic credential.
+            WithRoleToken(GstRtspServerInterop.BasicAuthRole, token =>
+            {
+                var basic = GstRtspServerInterop.RtspAuthMakeBasic(creds.Username!, creds.Password!);
+                try { GstRtspServerInterop.RtspAuthAddBasic(_auth!.Raw, basic, token); } // auth refs token; transfer-none
+                finally { if (basic != IntPtr.Zero) GstRtspServerInterop.GFree(basic); } // make_basic = transfer-full gchar*
+            });
+            // SECURITY: log mode + username ONLY (never the password — charter §Security).
+            _logger.LogInformation("rtsp-server basic-auth enabled · username={Username} (ADR-0071)", creds.Username);
+        }
+        else
+        {
+            // TLS-only (no basic): anonymous-over-TLS keeps the anon default token so unauthenticated rtsps://
+            // clients are served (ADR-0037). Attaching auth turns on factory permission checks; without a default
+            // token whose role the factory grants, gst-rtsp-server would 401 every client.
+            WithRoleToken(GstRtspServerInterop.AnonymousRole, token =>
+                GstRtspServerInterop.RtspAuthSetDefaultToken(_auth!.Raw, token));
+        }
+
+        GstRtspServerInterop.RtspServerSetAuth(_server!.Raw, _auth.Raw);
     }
 
     /// <summary>
@@ -623,7 +660,6 @@ internal sealed class RtspServerHost : BackgroundService, IRtspClientKicker, IRt
         {
             try
             {
-                EnsureAuthSupported(newCfg);
                 if (_server is null)
                 {
                     // First-mount path: boot config wasn't runnable so BindAndAttach was deferred. This event brings
@@ -1035,10 +1071,12 @@ internal sealed class RtspServerHost : BackgroundService, IRtspClientKicker, IRt
     }
 
     /// <summary>
-    /// Apply the TCP-only transport (ADR-0019) + the anonymous-over-TLS factory permissions (ADR-0037) shared by
-    /// every mounted factory (device + passthrough). TCP-only keeps RTP/RTCP interleaved over the RTSP connection;
-    /// when a cert is configured, TLS is OR'd in and the "anonymous" role is granted access+construct so
-    /// unauthenticated rtsps:// clients are served (no-op without TLS — plaintext stays byte-identical to pre-Phase-7).
+    /// Apply the TCP-only transport (ADR-0019) + the per-server auth-role factory permissions (ADR-0037 / ADR-0071)
+    /// shared by every mounted factory (device + passthrough). TCP-only keeps RTP/RTCP interleaved over the RTSP
+    /// connection; when a cert is configured, TLS is OR'd in. Permission checks turn on as soon as ANY auth object
+    /// is set on the server, so the role that the active credential path carries (BasicAuthRole when basic, else the
+    /// anonymous role for anonymous-over-TLS) is granted access+construct. No auth → no perms (plaintext anonymous,
+    /// byte-identical to pre-Phase-7).
     /// </summary>
     private static void ApplyFactoryTransportAndPermissions(SourceConfig cfg, RtspMediaFactorySafeHandle factory)
     {
@@ -1046,25 +1084,30 @@ internal sealed class RtspServerHost : BackgroundService, IRtspClientKicker, IRt
         if (cfg.Tls is not null) transports |= GstRtspServerInterop.GstRtspLowerTrans.Tls;
         factory.SetProtocols(transports);
 
-        if (cfg.Tls is not null)
+        var basicAuth = cfg.Rtsp.Credentials.Mode == CredentialsMode.Basic;
+        // No auth object on the server (no TLS, no basic) means no permission checks — granting a role would be a
+        // deviation from the plaintext-anonymous path. Skip so it stays byte-identical to pre-Phase-7. ADR-0037/0071.
+        if (cfg.Tls is null && !basicAuth) return;
+
+        // Grant the role the active credential carries: BasicAuthRole (basic token, ADR-0071) else the anonymous
+        // role (anonymous-over-TLS default token, ADR-0037). Without an explicit grant a factory denies everyone.
+        var role = basicAuth ? GstRtspServerInterop.BasicAuthRole : GstRtspServerInterop.AnonymousRole;
+        var perms = GstRtspServerInterop.RtspPermissionsNew();
+        if (perms == IntPtr.Zero)
         {
-            var perms = GstRtspServerInterop.RtspPermissionsNew();
-            if (perms == IntPtr.Zero)
-            {
-                throw new InvalidOperationException("tls_cert_load_failed: gst_rtsp_permissions_new returned NULL.");
-            }
-            try
-            {
-                GstRtspServerInterop.RtspPermissionsAddPermissionForRole(
-                    perms, GstRtspServerInterop.AnonymousRole, GstRtspServerInterop.PermMediaFactoryAccess, GstRtspServerInterop.GTrue);
-                GstRtspServerInterop.RtspPermissionsAddPermissionForRole(
-                    perms, GstRtspServerInterop.AnonymousRole, GstRtspServerInterop.PermMediaFactoryConstruct, GstRtspServerInterop.GTrue);
-                GstRtspServerInterop.RtspMediaFactorySetPermissions(factory.Raw, perms);
-            }
-            finally
-            {
-                GstRtspServerInterop.MiniObjectUnref(perms);
-            }
+            throw new InvalidOperationException("rtsp_server_start_failed: gst_rtsp_permissions_new returned NULL.");
+        }
+        try
+        {
+            GstRtspServerInterop.RtspPermissionsAddPermissionForRole(
+                perms, role, GstRtspServerInterop.PermMediaFactoryAccess, GstRtspServerInterop.GTrue);
+            GstRtspServerInterop.RtspPermissionsAddPermissionForRole(
+                perms, role, GstRtspServerInterop.PermMediaFactoryConstruct, GstRtspServerInterop.GTrue);
+            GstRtspServerInterop.RtspMediaFactorySetPermissions(factory.Raw, perms);
+        }
+        finally
+        {
+            GstRtspServerInterop.MiniObjectUnref(perms);
         }
     }
 

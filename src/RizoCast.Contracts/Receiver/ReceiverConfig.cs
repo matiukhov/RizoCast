@@ -41,7 +41,7 @@ public sealed record ReceiverConfig
     /// </summary>
     public required TlsConfig? Tls { get; init; }
 
-    /// <summary>Source-side link — structured host/port + credentials. Scheme of the built API/RTSP URLs derives from <see cref="Tls"/> (secure-mode), ADR-0055.</summary>
+    /// <summary>Source-side link — structured host/port. RTSP credentials are resolved live from Source per-start (ADR-0044/0071), not stored. Scheme of the built API/RTSP URLs derives from <see cref="Tls"/> (secure-mode), ADR-0055.</summary>
     public required SourceLinkConfig Source { get; init; }
 
     /// <summary>Local recording branch options. Enable flag is independent from <see cref="Dash"/>; at least one must be enabled before <c>runtime/start</c> succeeds.</summary>
@@ -56,8 +56,10 @@ public sealed record ReceiverConfig
 /// (a) control plane over HTTP[S] for typed config/status/proxy calls, and (b) media plane
 /// over RTSP[S] for the actual A/V stream. Per CLAUDE.md §Architectural invariants, media
 /// facts (codec/channel count/payload type) MUST be derived from RTSP DESCRIBE/SETUP/PLAY
-/// responses — the HTTP surface is forbidden as a media-facts source. The credentials apply
-/// to the RTSP connection only; the HTTP surface is anonymous per Phase 2 auth invariant.
+/// responses — the HTTP surface is forbidden as a media-facts source. RTSP credentials are NOT
+/// stored here: they are resolved live from Source's <c>GET /api/config</c> server-side at
+/// runtime start (control plane, ADR-0044/0071) and fed to <c>rtspsrc</c> — never persisted on
+/// the Receiver, never browser-exposed. The HTTP surface itself is anonymous per Phase 2 auth invariant.
 ///
 /// <para>
 /// <b>Host/port — NOT full URLs (<see href="../../../docs/adr/0055-unified-secure-mode-receiver-toggle-and-sourcelink-redesign.md">ADR-0055</see>).</b>
@@ -83,9 +85,6 @@ public sealed record SourceLinkConfig
 
     /// <summary>Source RTSP/RTSPS port. Default <c>8554</c>.</summary>
     public required int RtspPort { get; init; }
-
-    /// <summary>RTSP credential block for the built RTSP URL. Phase 2 only exercises <see cref="CredentialsMode.Anonymous"/>; <see cref="CredentialsMode.Basic"/> surfaces <see cref="Errors.ErrorCodes.AuthNotSupported"/> at preflight (mirrors Source-side behavior).</summary>
-    public required RtspCredentials Credentials { get; init; }
 
     /// <summary>
     /// Effective Source API base URL. Scheme = <c>https</c> iff <paramref name="secure"/>

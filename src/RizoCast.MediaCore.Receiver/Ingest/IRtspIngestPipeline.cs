@@ -43,7 +43,12 @@ public interface IRtspIngestPipeline
     /// </summary>
     /// <param name="mountPath">The <c>/devices/&lt;name&gt;</c> mount resolved per-start from Source by
     /// device name (ADR-0044). The URL is built from <c>SourceLinkConfig</c> host/port + this mount.</param>
-    Task StartAsync(string mountPath, CancellationToken cancellationToken = default);
+    /// <param name="credentials">RTSP credentials resolved live from Source's <c>GET /api/config</c>
+    /// server-side at start (control plane, ADR-0044/0071) — never persisted on the Receiver, never
+    /// browser-exposed. <see cref="RizoCast.Contracts.Source.CredentialsMode.Basic"/> forwards
+    /// <c>user-id</c>/<c>user-pw</c> to <c>rtspsrc</c> via element properties (not the URL);
+    /// <see cref="RizoCast.Contracts.Source.CredentialsMode.Anonymous"/> skips the handshake.</param>
+    Task StartAsync(string mountPath, RizoCast.Contracts.Source.RtspCredentials credentials, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Bring the pipeline to <c>NULL</c> and dispose native handles. Returns when the bus
