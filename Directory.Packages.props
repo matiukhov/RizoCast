@@ -10,7 +10,7 @@
       Microsoft.AspNetCore.App; the abstractions package is the smallest dependency that
       gives us ILoggerProvider/ILogger/LogLevel/EventId/IExternalScopeProvider.
     -->
-    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.10" />
     <!--
       Phase 2 W2.1: SourceApiProxyClient uses AddStandardResilienceHandler to enforce
       per-attempt + total request timeouts on the typed Source proxy. Retries are
