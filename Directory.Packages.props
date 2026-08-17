@@ -17,7 +17,7 @@
       explicitly disabled (MaxRetryAttempts=1) per ADR-0003 fail-fast invariant — the
       handler is used for its timeout + circuit-breaker discipline, not for retry magic.
     -->
-    <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Http.Resilience" Version="10.9.0" />
     <!--
       gstreamer-sharp binding is no longer a NuGet package. ADR-0012 (GstSharpBundle)
       is superseded by an in-repo fork built from upstream gstreamer-sharp sources, shipped
